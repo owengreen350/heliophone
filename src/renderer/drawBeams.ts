@@ -7,15 +7,55 @@ export interface ActiveRipple {
   durationMs: number;
 }
 
+interface TrailSegment {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  r: number;
+  g: number;
+  b: number;
+  intensity: number;
+}
+
+interface TrailFrame {
+  createdAtMs: number;
+  segments: TrailSegment[];
+}
+
+interface ActiveSpark {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  r: number;
+  g: number;
+  b: number;
+  size: number;
+  phase: number;
+  createdAtMs: number;
+  durationMs: number;
+}
+
+const MAX_TRAIL_FRAMES = 14;
+const TRAIL_SAMPLE_MS = 32;
+const TRAIL_LIFETIME_MS = 450;
+const SPARK_LIFETIME_MS = 900;
+
 /**
  * Renders additive spectral ray beams, half-resolution blurred bloom,
- * animated photon motes, and acoustic crystal trigger ripples.
+ * silky phosphor light-trail afterglow, animated photon motes,
+ * stardust sparks, and acoustic crystal trigger ripples.
  */
 export class BeamRenderer {
   private bloomCanvas: HTMLCanvasElement | null = null;
   private bloomCtx: CanvasRenderingContext2D | null = null;
   private bloomW = 0;
   private bloomH = 0;
+  private trailFrames: TrailFrame[] = [];
+  private lastTrailSampleMs = -Infinity;
+  private sparks: ActiveSpark[] = [];
+  private sparkSeed = 1;
 
   private ensureBloomBuffer(cssWidth: number, cssHeight: number): void {
     if (typeof document === 'undefined') return;
@@ -34,14 +74,118 @@ export class BeamRenderer {
     }
   }
 
-  /** Renders all ray segments with additive bloom, 3-pass spectral glow, and photon motes. */
+  /** Clears all phosphor afterglow trails and stardust sparks. */
+  clearTrails(): void {
+    this.trailFrames = [];
+    this.lastTrailSampleMs = -Infinity;
+    this.sparks = [];
+  }
+
+  /** Spawns ~10 shimmering stardust micro-sparks around a triggered crystal. */
+  spawnSparks(event: CrystalTriggerEvent, nowMs: number): void {
+    const count = 10;
+    const baseAngle = (this.sparkSeed * 1.6180339) % (Math.PI * 2);
+    this.sparkSeed = (this.sparkSeed + 1) % 10000;
+
+    for (let i = 0; i < count; i++) {
+      const jitter = Math.sin(this.sparkSeed * 12.9898 + i * 78.233) * 0.5;
+      const angle = baseAngle + (i / count) * Math.PI * 2 + jitter * 0.55;
+      const speed = 28 + (((i * 19 + this.sparkSeed * 7) % 11) / 10) * 44;
+      this.sparks.push({
+        x: event.x + Math.cos(angle) * 6,
+        y: event.y + Math.sin(angle) * 6,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        r: Math.round(event.r),
+        g: Math.round(event.g),
+        b: Math.round(event.b),
+        size: 1.05 + ((i * 3) % 4) * 0.28,
+        phase: i * 1.3 + jitter * 4,
+        createdAtMs: nowMs,
+        durationMs: SPARK_LIFETIME_MS,
+      });
+    }
+
+    if (this.sparks.length > 360) {
+      this.sparks.splice(0, this.sparks.length - 360);
+    }
+  }
+
+  /** Renders all ray segments with additive bloom, phosphor trails, 3-pass spectral glow, and photon motes. */
   renderBeams(
     ctx: CanvasRenderingContext2D,
     vp: ViewportTransform,
     segments: RaySegment[],
     bloomStrength: number,
-    timeSec: number
+    timeSec: number,
+    nowMs: number = typeof performance !== 'undefined' ? performance.now() : timeSec * 1000
   ): void {
+    // Prune expired phosphor trail frames
+    while (
+      this.trailFrames.length > 0 &&
+      nowMs - this.trailFrames[0].createdAtMs >= TRAIL_LIFETIME_MS
+    ) {
+      this.trailFrames.shift();
+    }
+
+    // Sample live beams into the ring buffer every ~32ms
+    if (segments.length > 0 && nowMs - this.lastTrailSampleMs >= TRAIL_SAMPLE_MS) {
+      this.lastTrailSampleMs = nowMs;
+      const snapshot: TrailSegment[] = [];
+      for (let i = 0; i < segments.length; i++) {
+        const s = segments[i];
+        if (s.intensity < 0.04) continue;
+        snapshot.push({
+          x1: s.x1,
+          y1: s.y1,
+          x2: s.x2,
+          y2: s.y2,
+          r: Math.round(s.r),
+          g: Math.round(s.g),
+          b: Math.round(s.b),
+          intensity: Math.min(1.4, s.intensity),
+        });
+      }
+      if (snapshot.length > 0) {
+        this.trailFrames.push({ createdAtMs: nowMs, segments: snapshot });
+        if (this.trailFrames.length > MAX_TRAIL_FRAMES) {
+          this.trailFrames.shift();
+        }
+      }
+    }
+
+    // Draw silky phosphor light-trail afterglow behind live beams
+    if (this.trailFrames.length > 0) {
+      ctx.save();
+      ctx.translate(vp.offsetX, vp.offsetY);
+      ctx.scale(vp.scale, vp.scale);
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.lineCap = 'round';
+
+      for (let f = 0; f < this.trailFrames.length; f++) {
+        const frame = this.trailFrames[f];
+        const age = nowMs - frame.createdAtMs;
+        if (age < 12 || age >= TRAIL_LIFETIME_MS) continue;
+        const life = 1 - age / TRAIL_LIFETIME_MS;
+        const decay = life * life;
+        const baseAlpha = 0.26 * decay;
+
+        for (let i = 0; i < frame.segments.length; i++) {
+          const s = frame.segments[i];
+          const alpha = Math.min(0.32, baseAlpha * s.intensity);
+          if (alpha < 0.008) continue;
+          ctx.strokeStyle = `rgba(${s.r}, ${s.g}, ${s.b}, ${alpha.toFixed(3)})`;
+          ctx.lineWidth = (2.6 + s.intensity * 2.2) * (0.55 + 0.45 * life);
+          ctx.beginPath();
+          ctx.moveTo(s.x1, s.y1);
+          ctx.lineTo(s.x2, s.y2);
+          ctx.stroke();
+        }
+      }
+
+      ctx.restore();
+    }
+
     if (segments.length === 0) return;
 
     // 1. Half-resolution offscreen bloom pass
@@ -181,14 +325,21 @@ export class BeamRenderer {
     ctx.restore();
   }
 
-  /** Renders expanding acoustic ripple rings and floating monospace note badges. */
+  /** Renders expanding acoustic ripple rings, stardust sparks, and floating monospace note badges. */
   renderRipples(
     ctx: CanvasRenderingContext2D,
     vp: ViewportTransform,
     ripples: ActiveRipple[],
     nowMs: number
   ): void {
-    if (ripples.length === 0) return;
+    // Prune expired sparks
+    if (this.sparks.length > 0) {
+      this.sparks = this.sparks.filter(
+        (sp) => nowMs - sp.createdAtMs < sp.durationMs
+      );
+    }
+
+    if (ripples.length === 0 && this.sparks.length === 0) return;
 
     // Show note badge only for the newest active ripple per crystal to prevent overlap.
     const latestBadgeByCrystal = new Map<string, { idx: number; createdAtMs: number }>();
@@ -208,6 +359,37 @@ export class BeamRenderer {
     ctx.save();
     ctx.translate(vp.offsetX, vp.offsetY);
     ctx.scale(vp.scale, vp.scale);
+
+    // Draw drifting stardust micro-sparks with exponential velocity damping
+    if (this.sparks.length > 0) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const k = 2.6;
+      for (let i = 0; i < this.sparks.length; i++) {
+        const sp = this.sparks[i];
+        const elapsedMs = nowMs - sp.createdAtMs;
+        if (elapsedMs < 0 || elapsedMs >= sp.durationMs) continue;
+        const t = elapsedMs / 1000;
+        const p = elapsedMs / sp.durationMs;
+        const disp = (1 - Math.exp(-k * t)) / k;
+        const sx = sp.x + sp.vx * disp;
+        const sy = sp.y + sp.vy * disp;
+        const shimmer = 0.65 + 0.35 * Math.sin(t * 24 + sp.phase);
+        const alpha = (1 - p) * (1 - p) * shimmer;
+        if (alpha < 0.02) continue;
+
+        ctx.fillStyle = `rgba(${sp.r}, ${sp.g}, ${sp.b}, ${(alpha * 0.65).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(sx, sy, sp.size * 2.1, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = `rgba(255, 255, 255, ${(alpha * 0.92).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(sx, sy, sp.size * 0.75, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
 
     for (let i = 0; i < ripples.length; i++) {
       const rp = ripples[i];
@@ -271,5 +453,6 @@ export class BeamRenderer {
   dispose(): void {
     this.bloomCanvas = null;
     this.bloomCtx = null;
+    this.clearTrails();
   }
 }

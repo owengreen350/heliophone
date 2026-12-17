@@ -533,20 +533,123 @@ describe('optical score choreography', () => {
     expect((reopenFrame.elements[0] as EmitterElement).intensity).toBeGreaterThan(0.5);
   });
 
-  it('shutters rests while pre-aiming at the next upcoming crystal across loop wrap-around', () => {
-    // Beat 1.25 is a rest before crys-b at beat 2 -> shutter closed, pre-aimed at crys-b.
-    const restTime = (1.25 * 60) / score.bpm;
-    const restFrame = applyOpticalScore([emitter, crysA, crysB], score, restTime);
-    const restEmitter = restFrame.elements[0] as EmitterElement;
-    expect(restEmitter.intensity).toBe(0);
-    expect(restEmitter.angle).toBeCloseTo(Math.atan2(crysB.y - emitter.y, crysB.x - emitter.x), 6);
+  it('shutters rests and smoothly glides toward the next upcoming crystal across loop wrap-around', () => {
+    const angleA = Math.atan2(crysA.y - emitter.y, crysA.x - emitter.x);
+    const angleB = Math.atan2(crysB.y - emitter.y, crysB.x - emitter.x);
 
-    // Beat 3.5 (and wrapped time t = 2.0 + 3.5*0.5 -> beat 3.5 in second loop) is tail rest before beat 0 (crys-a).
-    const tailTime = ((4 + 3.5) * 60) / score.bpm;
-    const tailFrame = applyOpticalScore([emitter, crysA, crysB], score, tailTime);
-    const tailEmitter = tailFrame.elements[0] as EmitterElement;
-    expect(tailFrame.currentBeat).toBeCloseTo(3.5, 6);
-    expect(tailEmitter.intensity).toBe(0);
-    expect(tailEmitter.angle).toBeCloseTo(Math.atan2(crysA.y - emitter.y, crysA.x - emitter.x), 6);
+    // Note 2 ends at beat 0.864; note 3 starts at beat 2.0. Midpoint of rest is beat 1.432.
+    const earlyRest = applyOpticalScore([emitter, crysA, crysB], score, (1.0 * 60) / score.bpm);
+    const midRest = applyOpticalScore([emitter, crysA, crysB], score, (1.432 * 60) / score.bpm);
+    const lateRest = applyOpticalScore([emitter, crysA, crysB], score, (1.9 * 60) / score.bpm);
+
+    const earlyEm = earlyRest.elements[0] as EmitterElement;
+    const midEm = midRest.elements[0] as EmitterElement;
+    const lateEm = lateRest.elements[0] as EmitterElement;
+
+    expect(earlyEm.intensity).toBe(0);
+    expect(midEm.intensity).toBe(0);
+    expect(lateEm.intensity).toBe(0);
+    // Monotonic cubic glide from angleA (negative) toward angleB (positive), midpoint exact half.
+    expect(earlyEm.angle).toBeGreaterThan(angleA);
+    expect(midEm.angle).toBeCloseTo((angleA + angleB) * 0.5, 2);
+    expect(lateEm.angle).toBeGreaterThan(midEm.angle);
+    expect(lateEm.angle).toBeLessThan(angleB);
+
+    // Tail rest across loop wrap-around (beat 3.5 -> wraps toward beat 0 crys-a).
+    const tailEarly = applyOpticalScore([emitter, crysA, crysB], score, ((4 + 3.0) * 60) / score.bpm);
+    const tailLate = applyOpticalScore([emitter, crysA, crysB], score, ((4 + 3.9) * 60) / score.bpm);
+    const tailLateEm = tailLate.elements[0] as EmitterElement;
+    expect(tailLate.currentBeat).toBeCloseTo(3.9, 6);
+    expect(tailLateEm.intensity).toBe(0);
+    expect(tailLateEm.angle).toBeLessThan((tailEarly.elements[0] as EmitterElement).angle);
+    expect(tailLateEm.angle).toBeGreaterThan(angleA);
+  });
+
+  it('steers relayMirrorId via law of reflection to hit target crystal and uses mod-pi glide', () => {
+    const fixedEmitter = makeEmitter({ id: 'relay-emit', x: 300, y: 500, angle: 0 });
+    const relayMirror: MirrorElement = {
+      id: 'relay-mirror',
+      kind: 'mirror',
+      x: 500,
+      y: 350,
+      angle: 0,
+      angularSpeed: 0.4,
+      length: 72,
+      doubleSided: true,
+      reflectivity: 0.98,
+    };
+    const c1: CrystalElement = { ...crysA, id: 'rc-1', x: 760, y: 200 };
+    const c2: CrystalElement = { ...crysA, id: 'rc-2', x: 780, y: 520 };
+
+    const relayScore: OpticalScore = {
+      title: 'Relay Etude',
+      composer: 'Test',
+      bpm: 120,
+      loopBeats: 4,
+      tracks: [
+        {
+          emitterId: 'relay-emit',
+          relayMirrorId: 'relay-mirror',
+          gapBeats: 0.2,
+          notes: [
+            { beat: 0, duration: 1, crystalId: 'rc-1', velocity: 1 },
+            { beat: 2, duration: 1, crystalId: 'rc-2', velocity: 1 },
+          ],
+        },
+      ],
+    };
+
+    // Active note 1: emitter stays pointed at relay mirror, mirror reflects beam straight onto rc-1.
+    const f1 = applyOpticalScore([fixedEmitter, relayMirror, c1, c2], relayScore, 0.1);
+    const em1 = f1.elements[0] as EmitterElement;
+    expect(em1.angle).toBeCloseTo(Math.atan2(relayMirror.y - fixedEmitter.y, relayMirror.x - fixedEmitter.x), 6);
+    const t1 = traceScene(f1.elements, BASE_SETTINGS, 0.1);
+    expect(t1.segments.length).toBeGreaterThanOrEqual(2);
+    expect(t1.crystals['rc-1']?.energy).toBeGreaterThan(0.5);
+    expect(t1.crystals['rc-2']).toBeUndefined();
+
+    // Active note 2: emitter still aims at mirror, mirror tilts to hit rc-2 cleanly.
+    const f2 = applyOpticalScore([fixedEmitter, relayMirror, c1, c2], relayScore, (2.2 * 60) / 120);
+    const t2 = traceScene(f2.elements, BASE_SETTINGS, (2.2 * 60) / 120);
+    expect(t2.crystals['rc-2']?.energy).toBeGreaterThan(0.5);
+    expect(t2.crystals['rc-1']).toBeUndefined();
+
+    // During dark gap between rc-1 and rc-2: shutter closed and mirror glides by shortest mod-pi tilt.
+    const m1Angle = (f1.elements[1] as MirrorElement).angle;
+    const m2Angle = (f2.elements[1] as MirrorElement).angle;
+    const fGap = applyOpticalScore([fixedEmitter, relayMirror, c1, c2], relayScore, (1.4 * 60) / 120);
+    const gapMirror = fGap.elements[1] as MirrorElement;
+    expect((fGap.elements[0] as EmitterElement).intensity).toBe(0);
+    expect(Math.abs(gapMirror.angle - m1Angle)).toBeLessThanOrEqual(Math.PI / 2 + 1e-6);
+    expect(gapMirror.angle).not.toBeCloseTo(m1Angle, 3);
+    expect(gapMirror.angle).not.toBeCloseTo(m2Angle, 3);
+  });
+
+  it('applies breathing bloom attack and sustain taper envelope on active notes', () => {
+    const envScore: OpticalScore = {
+      title: 'Envelope Test',
+      composer: 'Test',
+      bpm: 60, // 1 beat = 1 second
+      loopBeats: 4,
+      tracks: [
+        {
+          emitterId: 'score-emit',
+          gapBeats: 0.2,
+          notes: [{ beat: 0, duration: 2, crystalId: 'crys-a', velocity: 1 }],
+        },
+      ],
+    };
+    // activeDur = 2 - 0.2 = 1.8 beats
+    const fStart = applyOpticalScore([emitter, crysA], envScore, 0.001);
+    const fPeak = applyOpticalScore([emitter, crysA], envScore, 0.06 * 1.8);
+    const fTail = applyOpticalScore([emitter, crysA], envScore, 1.78);
+
+    const iStart = (fStart.elements[0] as EmitterElement).intensity;
+    const iPeak = (fPeak.elements[0] as EmitterElement).intensity;
+    const iTail = (fTail.elements[0] as EmitterElement).intensity;
+
+    expect(iStart).toBeCloseTo(0.65, 1);
+    expect(iPeak).toBeCloseTo(1.0, 2);
+    expect(iTail).toBeCloseTo(0.68, 1);
   });
 });

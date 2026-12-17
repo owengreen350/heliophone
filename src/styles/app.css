@@ -828,7 +828,7 @@ body,
   left: 50%;
   transform: translateX(-50%);
   z-index: 26;
-  max-width: min(670px, calc(100vw - 680px));
+  max-width: min(684px, calc(100vw - 680px));
   pointer-events: none;
 }
 
@@ -867,7 +867,7 @@ body,
   display: flex;
   flex-direction: column;
   line-height: 1.15;
-  max-width: 152px;
+  max-width: 148px;
   overflow: hidden;
 }
 
@@ -893,7 +893,7 @@ body,
   align-items: center;
   gap: 9px;
   flex: 1 1 auto;
-  min-width: 215px;
+  min-width: 228px;
 }
 
 .song-progress-track {
@@ -943,6 +943,7 @@ body,
   font-size: 10.5px;
   font-variant-numeric: tabular-nums;
   color: var(--text-secondary);
+  white-space: nowrap;
   flex-shrink: 0;
 }
 

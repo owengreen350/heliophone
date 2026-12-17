@@ -3,6 +3,14 @@ export const BENCH_HEIGHT = 760;
 
 export type ScaleId = 'lydian' | 'pentatonic' | 'hirajoshi' | 'dorian' | 'harmonic';
 export type CrystalTimbre = 'glass' | 'bowl' | 'marimba' | 'celesta';
+export type VisualTheme =
+  | 'default'
+  | 'cathedral'
+  | 'lotus'
+  | 'clockwork'
+  | 'moonlight'
+  | 'salon'
+  | 'winter';
 export type ElementKind =
   | 'emitter' | 'prism' | 'mirror' | 'curved-mirror'
   | 'lens' | 'splitter' | 'chopper' | 'crystal';
@@ -88,6 +96,7 @@ export interface ScoreNote {
 }
 export interface ScoreTrack {
   emitterId: string;
+  relayMirrorId?: string;
   gapBeats?: number;
   notes: ScoreNote[];
 }
@@ -112,6 +121,7 @@ export interface SceneState {
   name: string;
   description: string;
   category?: 'sandbox' | 'song';
+  visualTheme?: VisualTheme;
   score?: OpticalScore;
   elements: OpticalElement[];
   settings: SceneSettings;

@@ -1147,6 +1147,9 @@ export function decodeSceneFromHash(hash: string): SceneState | null {
     if (parsed.category === 'song' || parsed.category === 'sandbox') {
       result.category = parsed.category;
     }
+    if (typeof parsed.visualTheme === 'string') {
+      result.visualTheme = parsed.visualTheme;
+    }
     if (
       parsed.score &&
       typeof parsed.score === 'object' &&

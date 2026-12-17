@@ -31,13 +31,13 @@ Each crystal can be voiced with four Web Audio timbres:
 - `celesta` — sparkling upper-register chime
 
 ## Optical Songbook
-Heliophone features 6 choreographed public-domain compositions where collimated multi-voice optical emitters sweep across fixed-pitch resonant crystals (`fixedMidi`) with dark-shutter articulation and outer Cauchy dispersion prisms:
-- **Canon in D (卡农)** — Johann Pachelbel (`84 BPM`, 3 voices: singing-bowl bass, glass harmony, celesta canon lead)
-- **Jasmine Flower (茉莉花)** — Traditional Chinese (`88 BPM`, 2 voices: celesta pentatonic melody, guzheng-inspired bowl accompaniment)
-- **Für Elise (致爱丽丝)** — Ludwig van Beethoven (`118 BPM`, 2 voices: celesta melody, marimba left-hand arpeggios)
-- **Moonlight Sonata (月光奏鸣曲)** — Ludwig van Beethoven (`56 BPM`, 3 voices: deep bowl bass, continuous glass triplet arpeggios, celesta melody)
-- **Gymnopédie No. 1 (裸体歌舞)** — Erik Satie (`76 BPM`, 3 voices: waltz bowl bass, rolled Maj7 glass chords, celesta melody)
-- **Merry Christmas, Mr. Lawrence** — Ryuichi Sakamoto (`100 BPM`, 3 voices: candlelight bowl bass, suspended glass chords, crystalline celesta motif)
+Heliophone features 6 choreographed public-domain compositions—each sculpted as a bespoke optical installation with precision **gimbal steering-mirror relays**, fixed-pitch resonant crystals (`fixedMidi`), smooth galvanometer glide, outer Cauchy dispersion prisms, phosphor light trails, and an atmospheric canvas world:
+- **Canon in D (卡农)** — Johann Pachelbel (`84 BPM`, *Cathedral* world: stained-glass arch, vertical organ column, diagonal choir)
+- **Jasmine Flower (茉莉花)** — Traditional Chinese (`88 BPM`, *Lotus* world: moonlit pond lotus curve, horizontal guzheng zither)
+- **Für Elise (致爱丽丝)** — Ludwig van Beethoven (`118 BPM`, *Clockwork* world: symmetric butterfly wing, diagonal music-box comb)
+- **Moonlight Sonata (月光奏鸣曲)** — Ludwig van Beethoven (`56 BPM`, *Moonlight* world: lake horizon bass, celestial wave, three high stars)
+- **Gymnopédie No. 1 (裸体歌舞)** — Erik Satie (`76 BPM`, *Salon* world: three Calder-inspired suspended chandelier tiers)
+- **Merry Christmas, Mr. Lawrence** — Ryuichi Sakamoto (`100 BPM`, 28-bar concert arrangement, *Winter* world: six-pointed snowflake & Aurora frost crown)
 
 ## Sandbox Presets
 - **Cathedral Prism** — A central prism splits a broad white beam across rotating mirrors into a choir of resonant crystals.

@@ -108,19 +108,22 @@ export class BenchController {
 
   triggerRipple(event: CrystalTriggerEvent): void {
     if (this.disposed) return;
+    const nowMs = event.timestampMs || performance.now();
     this.ripples.push({
       event,
-      createdAtMs: event.timestampMs || performance.now(),
+      createdAtMs: nowMs,
       durationMs: 1300,
     });
     if (this.ripples.length > 48) {
       this.ripples.splice(0, this.ripples.length - 48);
     }
+    this.beamRenderer.spawnSparks(event, nowMs);
   }
 
   resetTime(): void {
     this.timeSec = 0;
     this.ripples = [];
+    this.beamRenderer.clearTrails();
   }
 
   seekToProgress(progress: number): void {
@@ -130,6 +133,7 @@ export class BenchController {
     const clamped = Math.max(0, Math.min(1, progress));
     this.timeSec = (clamped * score.loopBeats * 60) / score.bpm;
     this.ripples = [];
+    this.beamRenderer.clearTrails();
     this.options.audio.resetState();
     this.lastStatsEmitMs = 0;
   }
@@ -193,13 +197,19 @@ export class BenchController {
     // Render full bench frame
     const { ctx, vp } = this;
     ctx.setTransform(vp.dpr, 0, 0, vp.dpr, 0, 0);
-    drawBenchBackground(ctx, vp);
+    drawBenchBackground(
+      ctx,
+      vp,
+      scene.visualTheme ?? 'default',
+      this.timeSec
+    );
     this.beamRenderer.renderBeams(
       ctx,
       vp,
       trace.segments,
       scene.settings.bloomStrength,
-      this.timeSec
+      this.timeSec,
+      nowMs
     );
     drawOpticalElements(
       ctx,
