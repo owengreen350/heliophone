@@ -13,6 +13,7 @@ import {
   type SplitterElement,
 } from '../types';
 import { getElementAngleAtTime, getPrismVertices, wavelengthToRgb } from '../optics';
+import { midiToNoteName, midiToWavelength } from '../audio';
 import {
   getCurvedMirrorArc,
   getRotationHandlePos,
@@ -150,25 +151,28 @@ function drawEmitter(
   highlighted: boolean
 ): void {
   const col = getEmitterColor(el);
+  const shuttered = el.intensity <= 0.005;
   const pulse =
     el.pulseHz > 0 ? 0.45 + 0.55 * Math.sin(Math.PI * 2 * el.pulseHz * timeSec) : 1;
-  const glowAlpha = Math.min(1, 0.45 + 0.55 * el.intensity * pulse);
+  const glowAlpha = shuttered ? 0 : Math.min(1, 0.45 + 0.55 * el.intensity * pulse);
 
   ctx.save();
   ctx.translate(el.x, el.y);
   ctx.rotate(angle);
 
-  // Subtle ambient aperture glow
-  const apertureGlow = ctx.createRadialGradient(18, 0, 2, 18, 0, 28);
-  apertureGlow.addColorStop(
-    0,
-    `rgba(${col.r}, ${col.g}, ${col.b}, ${(0.55 * glowAlpha).toFixed(3)})`
-  );
-  apertureGlow.addColorStop(1, `rgba(${col.r}, ${col.g}, ${col.b}, 0)`);
-  ctx.fillStyle = apertureGlow;
-  ctx.beginPath();
-  ctx.arc(18, 0, 28, 0, Math.PI * 2);
-  ctx.fill();
+  // Subtle ambient aperture glow (only when shutter is open)
+  if (!shuttered) {
+    const apertureGlow = ctx.createRadialGradient(18, 0, 2, 18, 0, 28);
+    apertureGlow.addColorStop(
+      0,
+      `rgba(${col.r}, ${col.g}, ${col.b}, ${(0.55 * glowAlpha).toFixed(3)})`
+    );
+    apertureGlow.addColorStop(1, `rgba(${col.r}, ${col.g}, ${col.b}, 0)`);
+    ctx.fillStyle = apertureGlow;
+    ctx.beginPath();
+    ctx.arc(18, 0, 28, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   // Cylindrical dark-brass housing
   const bodyGrad = ctx.createLinearGradient(0, -13, 0, 13);
@@ -211,11 +215,27 @@ function drawEmitter(
   ctx.fill();
   ctx.stroke();
 
-  // Glowing front aperture lens
-  ctx.fillStyle = `rgba(${col.r}, ${col.g}, ${col.b}, ${glowAlpha.toFixed(3)})`;
-  ctx.beginPath();
-  ctx.ellipse(20, 0, 2.5, 7.2, 0, 0, Math.PI * 2);
-  ctx.fill();
+  // Front aperture lens (or closed dark brass shutter when intensity <= 0.005)
+  if (shuttered) {
+    ctx.fillStyle = '#0c0e15';
+    ctx.strokeStyle = 'rgba(184, 145, 74, 0.45)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.ellipse(20, 0, 2.2, 6.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Subtle shutter iris seam
+    ctx.strokeStyle = `rgba(${col.r}, ${col.g}, ${col.b}, 0.22)`;
+    ctx.beginPath();
+    ctx.moveTo(19.5, -5);
+    ctx.lineTo(19.5, 5);
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = `rgba(${col.r}, ${col.g}, ${col.b}, ${glowAlpha.toFixed(3)})`;
+    ctx.beginPath();
+    ctx.ellipse(20, 0, 2.5, 7.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   ctx.restore();
 }
@@ -612,8 +632,10 @@ function drawCrystal(
 ): void {
   const facets = Math.max(4, Math.min(12, Math.round(el.facets)));
   const energy = illum ? Math.min(1.5, illum.energy) : 0;
-  const rgb =
-    illum && energy > 0.01
+  const hasFixedMidi = typeof el.fixedMidi === 'number';
+  const rgb = hasFixedMidi
+    ? wavelengthToRgb(midiToWavelength(el.fixedMidi!))
+    : illum && energy > 0.01
       ? wavelengthToRgb(illum.dominantWavelength)
       : { r: 170, g: 215, b: 255 };
 
@@ -635,6 +657,7 @@ function drawCrystal(
     ctx.fill();
   }
 
+  ctx.save();
   ctx.rotate(angle);
 
   // Outer crystal polygon
@@ -657,9 +680,13 @@ function drawCrystal(
   ctx.closePath();
 
   const bodyGrad = ctx.createRadialGradient(0, 0, 2, 0, 0, el.radius);
-  const coreAlpha = Math.min(0.85, 0.14 + energy * 0.58);
+  const baseIdleAlpha = hasFixedMidi ? 0.22 : 0.14;
+  const coreAlpha = Math.min(0.88, baseIdleAlpha + energy * 0.58);
   bodyGrad.addColorStop(0, `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${coreAlpha.toFixed(3)})`);
-  bodyGrad.addColorStop(0.7, `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${(0.08 + energy * 0.22).toFixed(3)})`);
+  bodyGrad.addColorStop(
+    0.7,
+    `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${((hasFixedMidi ? 0.13 : 0.08) + energy * 0.22).toFixed(3)})`
+  );
   bodyGrad.addColorStop(1, 'rgba(18, 26, 44, 0.35)');
   ctx.fillStyle = bodyGrad;
   ctx.fill();
@@ -670,7 +697,9 @@ function drawCrystal(
       ? `rgba(${Math.min(255, rgb.r + 65)}, ${Math.min(255, rgb.g + 65)}, ${Math.min(255, rgb.b + 65)}, 0.95)`
       : highlighted
         ? BRASS_LIGHT
-        : 'rgba(205, 220, 242, 0.72)';
+        : hasFixedMidi
+          ? `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.72)`
+          : 'rgba(205, 220, 242, 0.72)';
   ctx.lineWidth = highlighted ? 1.8 : 1.3;
   ctx.stroke();
 
@@ -678,7 +707,9 @@ function drawCrystal(
   ctx.strokeStyle =
     energy > 0.05
       ? `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.55)`
-      : 'rgba(218, 185, 125, 0.34)';
+      : hasFixedMidi
+        ? `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.36)`
+        : 'rgba(218, 185, 125, 0.34)';
   ctx.lineWidth = 0.85;
   ctx.beginPath();
   for (let i = 0; i < facets; i++) {
@@ -694,6 +725,19 @@ function drawCrystal(
   ctx.beginPath();
   ctx.arc(0, 0, energy > 0.05 ? 2.4 : 1.6, 0, Math.PI * 2);
   ctx.fill();
+
+  ctx.restore();
+
+  // Subtle engraved note label centered below tuned crystals (upright)
+  if (hasFixedMidi) {
+    const noteLabel = midiToNoteName(el.fixedMidi!);
+    ctx.font = '600 9.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle =
+      energy > 0.05 ? 'rgba(255, 255, 255, 0.96)' : 'rgba(218, 185, 125, 0.55)';
+    ctx.fillText(noteLabel, 0, el.radius + 5);
+  }
 
   ctx.restore();
 }

@@ -12,17 +12,23 @@ import { createHallImpulseResponse } from './reverb';
 import {
   midiToFreq,
   midiToNoteName,
+  midiToWavelength,
   wavelengthToMidi,
   wavelengthToRgb,
 } from './scales';
 
-const MAX_POLYPHONY = 16;
+const MAX_POLYPHONY = 24;
 const TRIGGER_ENERGY_THRESHOLD = 0.08;
 const RISING_PREV_THRESHOLD = 0.05;
 const RISING_RATIO = 1.35;
-const RISING_COOLDOWN_MS = 210;
+const DARK_RISING_COOLDOWN_MS = 70;
+const LIT_SPIKE_COOLDOWN_MS = 200;
 const SUSTAINED_COOLDOWN_MS = 1400;
 const DEFAULT_PLUCK_WAVELENGTH_NM = 525;
+
+export interface UpdateCrystalsOptions {
+  sustainedRetrigger?: boolean;
+}
 
 interface CrystalTracker {
   energy: number;
@@ -181,8 +187,10 @@ export class HeliophoneAudio {
   updateCrystals(
     crystals: Record<string, CrystalIllumination>,
     elements: OpticalElement[],
-    nowMs: number
+    nowMs: number,
+    options?: UpdateCrystalsOptions
   ): CrystalTriggerEvent[] {
+    const sustainedRetrigger = options?.sustainedRetrigger ?? true;
     const events: CrystalTriggerEvent[] = [];
     const crystalElements = elements.filter(
       (el): el is CrystalElement => el.kind === 'crystal'
@@ -210,10 +218,15 @@ export class HeliophoneAudio {
       }
 
       const prevEnergy = tracker.energy;
-      // Fast attack so valid first-frame hits register immediately; smooth decay to suppress jitter.
+      // Fast attack so valid first-frame hits register immediately; fast dark decay for shutter gaps.
       let smoothedEnergy: number;
       if (rawEnergy >= prevEnergy) {
         smoothedEnergy = rawEnergy;
+      } else if (rawEnergy === 0) {
+        smoothedEnergy = prevEnergy * 0.22;
+        if (smoothedEnergy < 0.01) {
+          smoothedEnergy = 0;
+        }
       } else {
         smoothedEnergy = prevEnergy * 0.6 + rawEnergy * 0.4;
         if (smoothedEnergy < 0.005) {
@@ -230,11 +243,18 @@ export class HeliophoneAudio {
         continue;
       }
 
-      const isRising =
-        prevEnergy < RISING_PREV_THRESHOLD ||
-        smoothedEnergy > prevEnergy * RISING_RATIO;
+      const fromDark = prevEnergy < RISING_PREV_THRESHOLD;
+      const isRising = fromDark || smoothedEnergy > prevEnergy * RISING_RATIO;
+      if (!isRising && !sustainedRetrigger) {
+        continue;
+      }
+
       const elapsedMs = nowMs - tracker.lastTriggerMs;
-      const cooldownMs = isRising ? RISING_COOLDOWN_MS : SUSTAINED_COOLDOWN_MS;
+      const cooldownMs = isRising
+        ? fromDark
+          ? DARK_RISING_COOLDOWN_MS
+          : LIT_SPIKE_COOLDOWN_MS
+        : SUSTAINED_COOLDOWN_MS;
 
       if (elapsedMs < cooldownMs) {
         continue;
@@ -331,22 +351,26 @@ export class HeliophoneAudio {
     intensity: number,
     timestampMs: number
   ): CrystalTriggerEvent {
-    const midi = wavelengthToMidi(
-      wavelength,
-      this.scale,
-      this.rootMidi,
-      crystal.octave,
-      crystal.pitchOffset
-    );
+    const hasFixedMidi = typeof crystal.fixedMidi === 'number';
+    const midi = hasFixedMidi
+      ? clamp(Math.round(crystal.fixedMidi as number), 24, 108)
+      : wavelengthToMidi(
+          wavelength,
+          this.scale,
+          this.rootMidi,
+          crystal.octave,
+          crystal.pitchOffset
+        );
+    const displayWavelength = hasFixedMidi ? midiToWavelength(midi) : wavelength;
     const frequencyHz = midiToFreq(midi);
     const noteName = midiToNoteName(midi);
-    const { r, g, b } = wavelengthToRgb(wavelength);
+    const { r, g, b } = wavelengthToRgb(displayWavelength);
 
     return {
       crystalId: crystal.id,
       x: crystal.x,
       y: crystal.y,
-      wavelength,
+      wavelength: displayWavelength,
       r,
       g,
       b,
@@ -412,7 +436,12 @@ export class HeliophoneAudio {
     const voiceGain = ctx.createGain();
     voiceGain.connect(panner);
 
-    const amp = 0.08 + clamp(intensity, 0.08, 1) * 0.16;
+    const highTame =
+      frequencyHz > 900
+        ? Math.max(0.48, 1 - ((frequencyHz - 900) / 1400) * 0.42)
+        : 1;
+    const bassPresence = frequencyHz < 220 ? 1.15 : 1;
+    const amp = (0.08 + clamp(intensity, 0.08, 1) * 0.16) * highTame * bassPresence;
     const oscillators: OscillatorNode[] = [];
     const timbre: CrystalTimbre = crystal.timbre ?? 'glass';
 
@@ -434,7 +463,7 @@ export class HeliophoneAudio {
 
       // 2.756x bell inharmonic partial
       const partialGain = ctx.createGain();
-      partialGain.gain.setValueAtTime(0.24, now);
+      partialGain.gain.setValueAtTime(0.24 * highTame, now);
       partialGain.gain.exponentialRampToValueAtTime(0.001, now + 1.05);
       partialGain.connect(voiceGain);
 
@@ -448,7 +477,7 @@ export class HeliophoneAudio {
 
       // Crisp chime transient
       const transientGain = ctx.createGain();
-      transientGain.gain.setValueAtTime(0.14, now);
+      transientGain.gain.setValueAtTime(0.14 * highTame, now);
       transientGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.055);
       transientGain.connect(voiceGain);
 
@@ -486,8 +515,9 @@ export class HeliophoneAudio {
       oscB.stop(now + durationSec + 0.05);
       oscillators.push(oscB);
 
+      const isBass = frequencyHz < 220;
       const overtoneGain = ctx.createGain();
-      overtoneGain.gain.setValueAtTime(0.16, now);
+      overtoneGain.gain.setValueAtTime(isBass ? 0.28 : 0.16, now);
       overtoneGain.gain.exponentialRampToValueAtTime(0.0008, now + 2.2);
       overtoneGain.connect(voiceGain);
 
@@ -498,6 +528,21 @@ export class HeliophoneAudio {
       overtone.start(now);
       overtone.stop(now + 2.25);
       oscillators.push(overtone);
+
+      if (isBass) {
+        const thirdGain = ctx.createGain();
+        thirdGain.gain.setValueAtTime(0.11, now);
+        thirdGain.gain.exponentialRampToValueAtTime(0.0006, now + 1.4);
+        thirdGain.connect(voiceGain);
+
+        const third = ctx.createOscillator();
+        third.type = 'sine';
+        third.frequency.setValueAtTime(frequencyHz * 3.0, now);
+        third.connect(thirdGain);
+        third.start(now);
+        third.stop(now + 1.45);
+        oscillators.push(third);
+      }
     } else if (timbre === 'marimba') {
       durationSec = 0.85;
       voiceGain.gain.setValueAtTime(0.0001, now);
@@ -527,7 +572,7 @@ export class HeliophoneAudio {
 
       // Characteristic 4x bar harmonic with short decay
       const barGain = ctx.createGain();
-      barGain.gain.setValueAtTime(0.32, now);
+      barGain.gain.setValueAtTime(0.32 * highTame, now);
       barGain.gain.exponentialRampToValueAtTime(0.0005, now + 0.14);
       barGain.connect(voiceGain);
 
@@ -538,6 +583,34 @@ export class HeliophoneAudio {
       bar.start(now);
       bar.stop(now + 0.16);
       oscillators.push(bar);
+
+      if (frequencyHz < 220) {
+        const secondGain = ctx.createGain();
+        secondGain.gain.setValueAtTime(0.24, now);
+        secondGain.gain.exponentialRampToValueAtTime(0.0006, now + 0.45);
+        secondGain.connect(voiceGain);
+
+        const second = ctx.createOscillator();
+        second.type = 'sine';
+        second.frequency.setValueAtTime(frequencyHz * 2.0, now);
+        second.connect(secondGain);
+        second.start(now);
+        second.stop(now + 0.48);
+        oscillators.push(second);
+
+        const thirdGain = ctx.createGain();
+        thirdGain.gain.setValueAtTime(0.09, now);
+        thirdGain.gain.exponentialRampToValueAtTime(0.0005, now + 0.25);
+        thirdGain.connect(voiceGain);
+
+        const third = ctx.createOscillator();
+        third.type = 'sine';
+        third.frequency.setValueAtTime(frequencyHz * 3.0, now);
+        third.connect(thirdGain);
+        third.start(now);
+        third.stop(now + 0.28);
+        oscillators.push(third);
+      }
     } else {
       // celesta: pure sparkling bell + octave shimmer
       durationSec = 1.65;
@@ -554,7 +627,7 @@ export class HeliophoneAudio {
       oscillators.push(core);
 
       const octaveGain = ctx.createGain();
-      octaveGain.gain.setValueAtTime(0.36, now);
+      octaveGain.gain.setValueAtTime(0.36 * highTame, now);
       octaveGain.gain.exponentialRampToValueAtTime(0.0008, now + 1.15);
       octaveGain.connect(voiceGain);
 
@@ -567,7 +640,7 @@ export class HeliophoneAudio {
       oscillators.push(octave);
 
       const shimmerGain = ctx.createGain();
-      shimmerGain.gain.setValueAtTime(0.14, now);
+      shimmerGain.gain.setValueAtTime(0.14 * highTame, now);
       shimmerGain.gain.exponentialRampToValueAtTime(0.0005, now + 0.65);
       shimmerGain.connect(voiceGain);
 

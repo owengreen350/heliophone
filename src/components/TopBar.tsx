@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   Check,
   ChevronDown,
+  Music,
   Pause,
   Play,
   RotateCcw,
@@ -10,7 +11,7 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import { PRESETS } from '../presets/scenes';
+import { PRESETS, SONG_PRESETS } from '../presets/scenes';
 import type { ScaleId, SceneState } from '../types';
 
 const SCALE_OPTIONS: Array<{ id: ScaleId; label: string }> = [
@@ -83,7 +84,9 @@ export function TopBar({
     };
   }, [presetOpen, audioOpen]);
 
-  const activePresetIndex = PRESETS.findIndex((p) => p.id === scene.id);
+  const isSong = scene.category === 'song' || Boolean(scene.score);
+  const activeSongIdx = SONG_PRESETS.findIndex((p) => p.id === scene.id);
+  const activeSandboxIdx = PRESETS.findIndex((p) => p.id === scene.id);
 
   return (
     <header className="top-bar-wrap">
@@ -125,15 +128,66 @@ export function TopBar({
               setAudioOpen(false);
             }}
           >
-            {activePresetIndex >= 0 && (
-              <span className="preset-index-badge">{activePresetIndex + 1}</span>
+            {isSong ? (
+              <Music size={13} style={{ color: 'var(--brass)' }} />
+            ) : (
+              activeSandboxIdx >= 0 &&
+              activeSandboxIdx < 3 && (
+                <span className="preset-index-badge">{activeSandboxIdx + 7}</span>
+              )
             )}
-            <span>{scene.name}</span>
+            <span>{scene.score?.title ?? scene.name}</span>
+            {isSong && activeSongIdx >= 0 && (
+              <span className="preset-index-badge">{activeSongIdx + 1}</span>
+            )}
             <ChevronDown size={13} style={{ color: 'var(--brass-dim)' }} />
           </button>
 
           {presetOpen && (
-            <div className="glass-popover preset-menu" role="menu" aria-label="Optical Presets">
+            <div className="glass-popover preset-menu" role="menu" aria-label="Optical Songbook & Presets">
+              <div className="preset-group-label">
+                Optical Songs · 曲目演奏 ({SONG_PRESETS.length})
+              </div>
+              {SONG_PRESETS.map((song, idx) => {
+                const isSelected = song.id === scene.id;
+                return (
+                  <button
+                    key={song.id}
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={isSelected}
+                    data-preset={song.id}
+                    className={`preset-option ${isSelected ? 'is-selected' : ''}`}
+                    onClick={() => {
+                      onSelectPreset(song.id);
+                      setPresetOpen(false);
+                    }}
+                  >
+                    <div className="preset-option-head">
+                      <span className="preset-option-title-wrap">
+                        <Music size={12} style={{ color: 'var(--brass)', flexShrink: 0 }} />
+                        <span className="preset-option-title">{song.score?.title ?? song.name}</span>
+                      </span>
+                      <span className="preset-option-badges">
+                        {song.score && (
+                          <span className="preset-bpm-badge">{song.score.bpm} BPM</span>
+                        )}
+                        <span className="preset-index-badge">{idx + 1}</span>
+                      </span>
+                    </div>
+                    {song.score && (
+                      <span className="preset-option-composer">{song.score.composer}</span>
+                    )}
+                    <span className="preset-option-desc">{song.description}</span>
+                  </button>
+                );
+              })}
+
+              <div className="preset-group-divider" />
+
+              <div className="preset-group-label">
+                Optical Sandboxes · 自由实验 ({PRESETS.length})
+              </div>
               {PRESETS.map((preset, idx) => {
                 const isSelected = preset.id === scene.id;
                 return (
@@ -151,7 +205,9 @@ export function TopBar({
                   >
                     <div className="preset-option-head">
                       <span className="preset-option-title">{preset.name}</span>
-                      <span className="preset-index-badge">{idx + 1}</span>
+                      {idx < 3 && (
+                        <span className="preset-index-badge">{idx + 7}</span>
+                      )}
                     </div>
                     <span className="preset-option-desc">{preset.description}</span>
                   </button>

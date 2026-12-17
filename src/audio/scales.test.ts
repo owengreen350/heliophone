@@ -5,6 +5,7 @@ import {
   SCALES,
   midiToFreq,
   midiToNoteName,
+  midiToWavelength,
   wavelengthToMidi,
 } from './index';
 
@@ -197,5 +198,91 @@ describe('HeliophoneAudio in Node (without AudioContext)', () => {
     expect(
       audio.updateCrystals({ c3: makeIllum('c3', 0.6, 550) }, [crystal], 950)
     ).toHaveLength(1);
+  });
+});
+
+describe('Optical Songbook fixedMidi & rapid shutter retriggering', () => {
+  it('maps midiToWavelength smoothly from 665nm (MIDI 36) down to 410nm (MIDI 86)', () => {
+    expect(midiToWavelength(36)).toBeCloseTo(665, 5);
+    expect(midiToWavelength(24)).toBeCloseTo(665, 5);
+    expect(midiToWavelength(86)).toBeCloseTo(410, 5);
+    expect(midiToWavelength(100)).toBeCloseTo(410, 5);
+    expect(midiToWavelength(61)).toBeCloseTo(537.5, 5);
+    expect(midiToWavelength(72)).toBeLessThan(midiToWavelength(60));
+  });
+
+  it('uses fixedMidi pitch and midiToWavelength display color regardless of incoming wavelength or scale', () => {
+    const audio = new HeliophoneAudio({ scale: 'hirajoshi', rootMidi: 48 });
+    const crystal = makeCrystal({
+      id: 'fixed-c',
+      fixedMidi: 78, // F#5
+      octave: -1,
+      pitchOffset: 5,
+    });
+
+    const events = audio.updateCrystals(
+      { 'fixed-c': makeIllum('fixed-c', 0.85, 650) },
+      [crystal],
+      100
+    );
+    expect(events).toHaveLength(1);
+    expect(events[0].noteName).toBe('F#5');
+    expect(events[0].frequencyHz).toBeCloseTo(midiToFreq(78), 6);
+    expect(events[0].wavelength).toBeCloseTo(midiToWavelength(78), 5);
+  });
+
+  it('retriggers rapid repeated notes 140ms apart across a ~68ms dark shutter gap', () => {
+    const audio = new HeliophoneAudio({ scale: 'lydian', rootMidi: 60 });
+    const crystal = makeCrystal({ id: 'rapid-1', fixedMidi: 76 });
+    const elements = [crystal];
+
+    // Note 1: t = 0..70ms
+    expect(
+      audio.updateCrystals({ 'rapid-1': makeIllum('rapid-1', 0.9, 500) }, elements, 0)
+    ).toHaveLength(1);
+    expect(
+      audio.updateCrystals({ 'rapid-1': makeIllum('rapid-1', 0.8, 500) }, elements, 50)
+    ).toHaveLength(0);
+
+    // 68ms dark shutter gap at 60fps: fast decay (0.22x per frame) drops below 0.05 within 3 frames
+    for (const t of [72, 90, 108, 126]) {
+      expect(audio.updateCrystals({}, elements, t)).toHaveLength(0);
+    }
+
+    // Note 2 at t = 140ms (140ms after note 1, >= 70ms dark rising cooldown)
+    const second = audio.updateCrystals(
+      { 'rapid-1': makeIllum('rapid-1', 0.9, 500) },
+      elements,
+      140
+    );
+    expect(second).toHaveLength(1);
+    expect(second[0].noteName).toBe('E5');
+  });
+
+  it('blocks spurious mid-hold retriggers when sustainedRetrigger is false', () => {
+    const audio = new HeliophoneAudio({ scale: 'lydian', rootMidi: 60 });
+    const crystal = makeCrystal({ id: 'hold-1', fixedMidi: 69 });
+    const elements = [crystal];
+
+    expect(
+      audio.updateCrystals(
+        { 'hold-1': makeIllum('hold-1', 0.9, 500) },
+        elements,
+        0,
+        { sustainedRetrigger: false }
+      )
+    ).toHaveLength(1);
+
+    // Sustained hold for 2.5 seconds should NOT double-trigger
+    for (let t = 500; t <= 2500; t += 500) {
+      expect(
+        audio.updateCrystals(
+          { 'hold-1': makeIllum('hold-1', 0.82, 500) },
+          elements,
+          t,
+          { sustainedRetrigger: false }
+        )
+      ).toHaveLength(0);
+    }
   });
 });

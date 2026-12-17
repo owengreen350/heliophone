@@ -7,7 +7,7 @@ import {
   type BenchStats,
 } from '../types';
 import type { HeliophoneAudio } from '../audio';
-import { traceScene } from '../optics';
+import { applyOpticalScore, traceScene } from '../optics';
 import { BeamRenderer, type ActiveRipple } from './drawBeams';
 import {
   drawBenchBackground,
@@ -28,6 +28,7 @@ export interface BenchControllerOptions {
   getScene: () => SceneState;
   getSelectedId: () => string | null;
   isPlaying: () => boolean;
+  getTempoMultiplier?: () => number;
   onSelect: (id: string | null) => void;
   onUpdateElement: (id: string, patch: Partial<OpticalElement>) => void;
   onStats?: (stats: BenchStats) => void;
@@ -122,6 +123,17 @@ export class BenchController {
     this.ripples = [];
   }
 
+  seekToProgress(progress: number): void {
+    if (this.disposed) return;
+    const score = this.options.getScene().score;
+    if (!score || score.bpm <= 0 || score.loopBeats <= 0) return;
+    const clamped = Math.max(0, Math.min(1, progress));
+    this.timeSec = (clamped * score.loopBeats * 60) / score.bpm;
+    this.ripples = [];
+    this.options.audio.resetState();
+    this.lastStatsEmitMs = 0;
+  }
+
   dispose(): void {
     if (this.disposed) return;
     this.stop();
@@ -151,18 +163,21 @@ export class BenchController {
       this.fpsSmoothed = this.fpsSmoothed * 0.88 + instantFps * 0.12;
     }
 
+    const tempo = Math.max(0.1, this.options.getTempoMultiplier?.() ?? 1);
     if (this.options.isPlaying()) {
-      this.timeSec += dt;
+      this.timeSec += dt * tempo;
     }
 
     const scene = this.options.getScene();
     const selectedId = this.options.getSelectedId();
+    const frame = applyOpticalScore(scene.elements, scene.score, this.timeSec);
 
-    const trace = traceScene(scene.elements, scene.settings, this.timeSec);
+    const trace = traceScene(frame.elements, scene.settings, this.timeSec);
     const triggers = this.options.audio.updateCrystals(
       trace.crystals,
-      scene.elements,
-      nowMs
+      frame.elements,
+      nowMs,
+      { sustainedRetrigger: !scene.score }
     );
     for (let i = 0; i < triggers.length; i++) {
       this.triggerRipple(triggers[i]);
@@ -189,7 +204,7 @@ export class BenchController {
     drawOpticalElements(
       ctx,
       vp,
-      scene.elements,
+      frame.elements,
       selectedId,
       this.hoveredId,
       trace.crystals,
@@ -197,7 +212,7 @@ export class BenchController {
     );
 
     if (selectedId) {
-      const selectedEl = scene.elements.find((e) => e.id === selectedId);
+      const selectedEl = frame.elements.find((e) => e.id === selectedId);
       if (selectedEl) {
         drawSelectionOverlay(
           ctx,
@@ -212,8 +227,9 @@ export class BenchController {
 
     this.beamRenderer.renderRipples(ctx, vp, this.ripples, nowMs);
 
-    // Throttled stats callback (~250ms)
-    if (this.options.onStats && nowMs - this.lastStatsEmitMs >= 250) {
+    // Throttled stats callback (~100ms in song mode, ~250ms in sandbox)
+    const statsIntervalMs = scene.score ? 100 : 250;
+    if (this.options.onStats && nowMs - this.lastStatsEmitMs >= statsIntervalMs) {
       this.lastStatsEmitMs = nowMs;
       let activeCrystals = 0;
       for (const id of Object.keys(trace.crystals)) {
@@ -226,6 +242,14 @@ export class BenchController {
         segmentCount: trace.segments.length,
         activeCrystals,
         activeVoices: this.options.audio.getActiveVoiceCount(),
+        songProgress: scene.score
+          ? {
+              currentBeat: frame.currentBeat,
+              loopBeats: scene.score.loopBeats,
+              progress: frame.progress,
+              effectiveBpm: Math.round(scene.score.bpm * tempo),
+            }
+          : null,
       });
     }
 
@@ -242,10 +266,13 @@ export class BenchController {
     const { x: wx, y: wy } = screenToWorld(this.vp, e.clientX, e.clientY, rect);
     const scene = this.options.getScene();
     const selectedId = this.options.getSelectedId();
+    const hitElements = scene.score
+      ? applyOpticalScore(scene.elements, scene.score, this.timeSec).elements
+      : scene.elements;
 
     // 1. Check brass rotation handle on currently selected element first
     if (selectedId) {
-      const selectedEl = scene.elements.find((el) => el.id === selectedId);
+      const selectedEl = hitElements.find((el) => el.id === selectedId);
       if (
         selectedEl &&
         hitTestRotationHandle(selectedEl, wx, wy, this.timeSec, this.vp.scale)
@@ -261,7 +288,7 @@ export class BenchController {
     }
 
     // 2. Hit-test optical elements top-to-bottom
-    const hit = findTopElementAt(scene.elements, wx, wy, this.timeSec);
+    const hit = findTopElementAt(hitElements, wx, wy, this.timeSec);
     if (hit) {
       this.options.onSelect(hit.id);
       this.dragMode = 'drag';
@@ -317,8 +344,11 @@ export class BenchController {
 
     // Idle hover detection for cursor & subtle element highlight
     const selectedId = this.options.getSelectedId();
+    const hitElements = scene.score
+      ? applyOpticalScore(scene.elements, scene.score, this.timeSec).elements
+      : scene.elements;
     if (selectedId) {
-      const selectedEl = scene.elements.find((el) => el.id === selectedId);
+      const selectedEl = hitElements.find((el) => el.id === selectedId);
       if (
         selectedEl &&
         hitTestRotationHandle(selectedEl, wx, wy, this.timeSec, this.vp.scale)
@@ -331,7 +361,7 @@ export class BenchController {
     }
     this.hoverKnob = false;
 
-    const hoverEl = findTopElementAt(scene.elements, wx, wy, this.timeSec);
+    const hoverEl = findTopElementAt(hitElements, wx, wy, this.timeSec);
     this.hoveredId = hoverEl ? hoverEl.id : null;
     this.setCursor(hoverEl ? 'grab' : 'default');
   };

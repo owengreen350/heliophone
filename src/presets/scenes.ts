@@ -14,6 +14,9 @@ import {
   type SceneState,
   type SplitterElement,
 } from '../types';
+import { SONG_PRESETS } from './songs';
+
+export { SONG_PRESETS };
 
 function createId(prefix: string): string {
   const rand = Math.random().toString(36).slice(2, 8);
@@ -1056,8 +1059,13 @@ export const PRESETS: SceneState[] = [
   },
 ];
 
+export const ALL_SCENES: SceneState[] = [...SONG_PRESETS, ...PRESETS];
+
 export function getPresetById(id: string): SceneState {
-  const found = PRESETS.find((p) => p.id === id) ?? PRESETS[0];
+  const found =
+    ALL_SCENES.find((p) => p.id === id) ??
+    PRESETS.find((p) => p.id === 'cathedral') ??
+    PRESETS[0];
   return structuredClone(found);
 }
 
@@ -1126,7 +1134,7 @@ export function decodeSceneFromHash(hash: string): SceneState | null {
     ) {
       return null;
     }
-    return {
+    const result: SceneState = {
       id: parsed.id,
       name: parsed.name,
       description: typeof parsed.description === 'string' ? parsed.description : '',
@@ -1136,6 +1144,20 @@ export function decodeSceneFromHash(hash: string): SceneState | null {
         ...parsed.settings,
       },
     };
+    if (parsed.category === 'song' || parsed.category === 'sandbox') {
+      result.category = parsed.category;
+    }
+    if (
+      parsed.score &&
+      typeof parsed.score === 'object' &&
+      typeof parsed.score.title === 'string' &&
+      typeof parsed.score.bpm === 'number' &&
+      typeof parsed.score.loopBeats === 'number' &&
+      Array.isArray(parsed.score.tracks)
+    ) {
+      result.score = parsed.score;
+    }
+    return result;
   } catch {
     return null;
   }

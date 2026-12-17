@@ -6,11 +6,13 @@ import type {
   EmitterElement,
   LensElement,
   MirrorElement,
+  OpticalScore,
   PrismElement,
   SceneSettings,
   SplitterElement,
 } from '../types';
 import {
+  applyOpticalScore,
   cauchyIndex,
   getElementAngleAtTime,
   getPrismVertices,
@@ -438,5 +440,113 @@ describe('geometry and raytracer physics', () => {
     expect(atZero.segments[0].y1).toBeCloseTo(370, 5);
     expect(atZero.segments[1].y1).toBeCloseTo(380, 5);
     expect(atZero.segments[2].y1).toBeCloseTo(390, 5);
+  });
+});
+
+describe('optical score choreography', () => {
+  const emitter = makeEmitter({ id: 'score-emit', x: 200, y: 380, angularSpeed: 0.5 });
+  const crysA: CrystalElement = {
+    id: 'crys-a',
+    kind: 'crystal',
+    x: 600,
+    y: 220,
+    angle: 0,
+    angularSpeed: 0,
+    radius: 20,
+    facets: 6,
+    octave: 0,
+    pitchOffset: 0,
+    timbre: 'celesta',
+    absorb: false,
+    fixedMidi: 72,
+  };
+  const crysB: CrystalElement = {
+    ...crysA,
+    id: 'crys-b',
+    x: 600,
+    y: 540,
+    fixedMidi: 76,
+  };
+
+  const score: OpticalScore = {
+    title: 'Test Etude',
+    composer: 'Test',
+    bpm: 120, // 2 beats per second -> 0.5s per beat
+    loopBeats: 4,
+    tracks: [
+      {
+        emitterId: 'score-emit',
+        gapBeats: 0.1,
+        notes: [
+          { beat: 0, duration: 0.5, crystalId: 'crys-a', velocity: 0.9, wavelength: 480 },
+          { beat: 0.5, duration: 0.5, crystalId: 'crys-a', velocity: 0.8 },
+          { beat: 2, duration: 1, crystalId: 'crys-b', velocity: 1.0 },
+        ],
+      },
+    ],
+  };
+
+  it('passes through unchanged elements when no score is present', () => {
+    const els = [emitter, crysA];
+    const res = applyOpticalScore(els, undefined, 1.5);
+    expect(res.elements).toBe(els);
+    expect(res.currentBeat).toBe(0);
+    expect(res.progress).toBe(0);
+    expect(res.activeCrystalIds).toEqual([]);
+  });
+
+  it('aims accurately at the active crystal, modulates envelope, and illuminates target', () => {
+    // Beat 0.1 (t = 0.05s at 120 BPM) is inside first note on crys-a.
+    const frame = applyOpticalScore([emitter, crysA, crysB], score, 0.05);
+    expect(frame.currentBeat).toBeCloseTo(0.1, 6);
+    expect(frame.progress).toBeCloseTo(0.025, 6);
+    expect(frame.activeCrystalIds).toEqual(['crys-a']);
+
+    const patchedEmitter = frame.elements[0] as EmitterElement;
+    const expectedAngle = Math.atan2(crysA.y - emitter.y, crysA.x - emitter.x);
+    expect(patchedEmitter.angle).toBeCloseTo(expectedAngle, 6);
+    expect(patchedEmitter.angularSpeed).toBe(0);
+    expect(patchedEmitter.wavelength).toBe(480);
+    expect(patchedEmitter.intensity).toBeGreaterThan(0.6);
+
+    const traced = traceScene(frame.elements, BASE_SETTINGS, 0.05);
+    expect(traced.crystals['crys-a']?.energy).toBeGreaterThan(0.5);
+    expect(traced.crystals['crys-b']).toBeUndefined();
+  });
+
+  it('closes shutter during the dark gap between consecutive identical notes (>= 68ms)', () => {
+    // At 120 BPM, minGapBeats = 0.068 * 120 / 60 = 0.136 beats > 0.1,
+    // so note 1 (beat 0, dur 0.5) has activeEnd = 0.5 - 0.136 = 0.364.
+    const gapBeat = 0.42;
+    const gapTimeSec = (gapBeat * 60) / score.bpm;
+    const gapFrame = applyOpticalScore([emitter, crysA, crysB], score, gapTimeSec);
+    const gapEmitter = gapFrame.elements[0] as EmitterElement;
+
+    expect(gapFrame.activeCrystalIds).toEqual([]);
+    expect(gapEmitter.intensity).toBe(0);
+    expect(traceScene(gapFrame.elements, BASE_SETTINGS, gapTimeSec).segments).toHaveLength(0);
+
+    // Next note starts at beat 0.5 and re-opens the shutter onto crys-a.
+    const reopenTimeSec = (0.52 * 60) / score.bpm;
+    const reopenFrame = applyOpticalScore([emitter, crysA, crysB], score, reopenTimeSec);
+    expect(reopenFrame.activeCrystalIds).toEqual(['crys-a']);
+    expect((reopenFrame.elements[0] as EmitterElement).intensity).toBeGreaterThan(0.5);
+  });
+
+  it('shutters rests while pre-aiming at the next upcoming crystal across loop wrap-around', () => {
+    // Beat 1.25 is a rest before crys-b at beat 2 -> shutter closed, pre-aimed at crys-b.
+    const restTime = (1.25 * 60) / score.bpm;
+    const restFrame = applyOpticalScore([emitter, crysA, crysB], score, restTime);
+    const restEmitter = restFrame.elements[0] as EmitterElement;
+    expect(restEmitter.intensity).toBe(0);
+    expect(restEmitter.angle).toBeCloseTo(Math.atan2(crysB.y - emitter.y, crysB.x - emitter.x), 6);
+
+    // Beat 3.5 (and wrapped time t = 2.0 + 3.5*0.5 -> beat 3.5 in second loop) is tail rest before beat 0 (crys-a).
+    const tailTime = ((4 + 3.5) * 60) / score.bpm;
+    const tailFrame = applyOpticalScore([emitter, crysA, crysB], score, tailTime);
+    const tailEmitter = tailFrame.elements[0] as EmitterElement;
+    expect(tailFrame.currentBeat).toBeCloseTo(3.5, 6);
+    expect(tailEmitter.intensity).toBe(0);
+    expect(tailEmitter.angle).toBeCloseTo(Math.atan2(crysA.y - emitter.y, crysA.x - emitter.x), 6);
   });
 });

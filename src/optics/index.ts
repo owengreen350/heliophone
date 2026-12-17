@@ -15,3 +15,5 @@ export {
 } from './geometry';
 
 export { traceScene } from './raytracer';
+
+export { applyOpticalScore, type ScoreFrameResult } from './choreography';

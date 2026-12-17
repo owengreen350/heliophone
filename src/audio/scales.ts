@@ -38,6 +38,10 @@ const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 
 
 const MIN_WAVELENGTH_NM = 400;
 const MAX_WAVELENGTH_NM = 680;
+const MIDI_COLOR_MIN = 36;
+const MIDI_COLOR_MAX = 86;
+const MIDI_WAVELENGTH_WARM = 665;
+const MIDI_WAVELENGTH_COOL = 410;
 
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
@@ -92,6 +96,14 @@ export function midiToNoteName(midi: number): string {
   const octave = Math.floor(rounded / 12) - 1;
   const noteIndex = ((rounded % 12) + 12) % 12;
   return `${NOTE_NAMES[noteIndex]}${octave}`;
+}
+
+/**
+ * Maps MIDI note numbers (36..86) smoothly across 665nm (warm ruby-amber) down to 410nm (luminous violet).
+ */
+export function midiToWavelength(midi: number): number {
+  const t = clamp((midi - MIDI_COLOR_MIN) / (MIDI_COLOR_MAX - MIDI_COLOR_MIN), 0, 1);
+  return MIDI_WAVELENGTH_WARM - t * (MIDI_WAVELENGTH_WARM - MIDI_WAVELENGTH_COOL);
 }
 
 /**

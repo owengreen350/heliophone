@@ -1,4 +1,5 @@
 import { Copy, Sparkles, Trash2, X } from 'lucide-react';
+import { midiToNoteName } from '../audio';
 import type { CrystalElement, CrystalTimbre, EmitterElement, OpticalElement, PrismElement } from '../types';
 
 export interface InspectorProps {
@@ -595,40 +596,85 @@ export function Inspector({
 
             <div className="control-row">
               <div className="control-head">
-                <span className="control-label">Octave</span>
+                <span className="control-label">Tuning</span>
               </div>
-              <div className="segmented-group" role="group" aria-label="Crystal Octave">
-                {([-1, 0, 1] as const).map((oct) => (
-                  <button
-                    key={oct}
-                    type="button"
-                    className={`segmented-btn ${element.octave === oct ? 'is-active' : ''}`}
-                    onClick={() => onUpdate({ octave: oct })}
-                  >
-                    {oct > 0 ? `+${oct}` : String(oct)}
-                  </button>
-                ))}
+              <div className="segmented-group" role="group" aria-label="Crystal Tuning">
+                <button
+                  type="button"
+                  className={`segmented-btn ${typeof element.fixedMidi !== 'number' ? 'is-active' : ''}`}
+                  onClick={() => onUpdate({ fixedMidi: undefined })}
+                >
+                  Scale
+                </button>
+                <button
+                  type="button"
+                  className={`segmented-btn ${typeof element.fixedMidi === 'number' ? 'is-active' : ''}`}
+                  onClick={() => onUpdate({ fixedMidi: element.fixedMidi ?? 69 })}
+                >
+                  Fixed Note
+                </button>
               </div>
             </div>
 
-            <div className="control-row">
-              <div className="control-head">
-                <span className="control-label">Pitch Offset</span>
-                <span className="control-value">
-                  {element.pitchOffset > 0 ? `+${element.pitchOffset}` : element.pitchOffset} st
-                </span>
+            {typeof element.fixedMidi === 'number' ? (
+              <div className="control-row">
+                <div className="control-head">
+                  <span className="control-label">Fixed Pitch</span>
+                  <span className="control-value">
+                    {midiToNoteName(element.fixedMidi)} ({element.fixedMidi})
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  className="hud-slider"
+                  aria-label="Fixed Pitch"
+                  min={36}
+                  max={88}
+                  step={1}
+                  value={element.fixedMidi}
+                  onChange={(e) => onUpdate({ fixedMidi: Number(e.target.value) })}
+                />
               </div>
-              <input
-                type="range"
-                className="hud-slider"
-                aria-label="Pitch Offset"
-                min={-7}
-                max={7}
-                step={1}
-                value={element.pitchOffset}
-                onChange={(e) => onUpdate({ pitchOffset: Number(e.target.value) })}
-              />
-            </div>
+            ) : (
+              <>
+                <div className="control-row">
+                  <div className="control-head">
+                    <span className="control-label">Octave</span>
+                  </div>
+                  <div className="segmented-group" role="group" aria-label="Crystal Octave">
+                    {([-1, 0, 1] as const).map((oct) => (
+                      <button
+                        key={oct}
+                        type="button"
+                        className={`segmented-btn ${element.octave === oct ? 'is-active' : ''}`}
+                        onClick={() => onUpdate({ octave: oct })}
+                      >
+                        {oct > 0 ? `+${oct}` : String(oct)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="control-row">
+                  <div className="control-head">
+                    <span className="control-label">Pitch Offset</span>
+                    <span className="control-value">
+                      {element.pitchOffset > 0 ? `+${element.pitchOffset}` : element.pitchOffset} st
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    className="hud-slider"
+                    aria-label="Pitch Offset"
+                    min={-7}
+                    max={7}
+                    step={1}
+                    value={element.pitchOffset}
+                    onChange={(e) => onUpdate({ pitchOffset: Number(e.target.value) })}
+                  />
+                </div>
+              </>
+            )}
 
             <div className="toggle-row">
               <span>Absorb Beam</span>

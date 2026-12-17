@@ -71,12 +71,33 @@ export interface CrystalElement extends BaseElement {
   facets: number;
   octave: number;
   pitchOffset: number;
+  fixedMidi?: number;
   timbre: CrystalTimbre;
   absorb: boolean;
 }
 export type OpticalElement =
   | EmitterElement | PrismElement | MirrorElement | CurvedMirrorElement
   | LensElement | SplitterElement | ChopperElement | CrystalElement;
+
+export interface ScoreNote {
+  beat: number;
+  duration: number;
+  crystalId: string;
+  velocity?: number;
+  wavelength?: number;
+}
+export interface ScoreTrack {
+  emitterId: string;
+  gapBeats?: number;
+  notes: ScoreNote[];
+}
+export interface OpticalScore {
+  title: string;
+  composer: string;
+  bpm: number;
+  loopBeats: number;
+  tracks: ScoreTrack[];
+}
 
 export interface SceneSettings {
   scale: ScaleId;
@@ -90,6 +111,8 @@ export interface SceneState {
   id: string;
   name: string;
   description: string;
+  category?: 'sandbox' | 'song';
+  score?: OpticalScore;
   elements: OpticalElement[];
   settings: SceneSettings;
 }
@@ -123,4 +146,10 @@ export interface BenchStats {
   segmentCount: number;
   activeCrystals: number;
   activeVoices: number;
+  songProgress?: {
+    currentBeat: number;
+    loopBeats: number;
+    progress: number;
+    effectiveBpm: number;
+  } | null;
 }

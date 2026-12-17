@@ -2,10 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check } from 'lucide-react';
 import { HeliophoneAudio } from './audio';
 import { Inspector } from './components/Inspector';
+import { SongBar } from './components/SongBar';
 import { ToolDock } from './components/ToolDock';
 import { TopBar } from './components/TopBar';
 import {
   PRESETS,
+  SONG_PRESETS,
   decodeSceneFromHash,
   encodeSceneToHash,
   getPresetById,
@@ -26,7 +28,7 @@ function loadInitialScene(): SceneState {
     const decoded = decodeSceneFromHash(window.location.hash);
     if (decoded) return decoded;
   }
-  return getPresetById('cathedral');
+  return getPresetById('song-canon');
 }
 
 function isEditableTarget(target: EventTarget | null): boolean {
@@ -42,6 +44,7 @@ export default function App() {
   const [isPlaying, setIsPlaying] = useState(true);
   const [isMuted, setIsMuted] = useState(false);
   const [masterVolume, setMasterVolume] = useState(0.78);
+  const [tempoMultiplier, setTempoMultiplier] = useState(1);
   const [soundAwakened, setSoundAwakened] = useState(false);
   const [whisperDismissed, setWhisperDismissed] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
@@ -50,6 +53,7 @@ export default function App() {
     segmentCount: 0,
     activeCrystals: 0,
     activeVoices: 0,
+    songProgress: null,
   });
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -65,6 +69,9 @@ export default function App() {
 
   const isPlayingRef = useRef(isPlaying);
   isPlayingRef.current = isPlaying;
+
+  const tempoMultiplierRef = useRef(tempoMultiplier);
+  tempoMultiplierRef.current = tempoMultiplier;
 
   const awakenAudio = useCallback(() => {
     const audio = audioRef.current;
@@ -113,6 +120,7 @@ export default function App() {
       getScene: () => sceneRef.current,
       getSelectedId: () => selectedIdRef.current,
       isPlaying: () => isPlayingRef.current,
+      getTempoMultiplier: () => tempoMultiplierRef.current,
       onSelect: handleSelect,
       onUpdateElement: handleUpdateElement,
       onStats: (nextStats) => setStats(nextStats),
@@ -172,20 +180,52 @@ export default function App() {
     setScene(next);
     setSelectedId(null);
     selectedIdRef.current = null;
+    setTempoMultiplier(1);
+    tempoMultiplierRef.current = 1;
     audioRef.current?.resetState();
     controllerRef.current?.resetTime();
   }, []);
 
   const handleResetPreset = useCallback(() => {
-    const presetExists = PRESETS.some((p) => p.id === sceneRef.current.id);
-    const next = getPresetById(presetExists ? sceneRef.current.id : 'cathedral');
+    const next = getPresetById(sceneRef.current.id);
     sceneRef.current = next;
     setScene(next);
     setSelectedId(null);
     selectedIdRef.current = null;
+    setTempoMultiplier(1);
+    tempoMultiplierRef.current = 1;
     audioRef.current?.resetState();
     controllerRef.current?.resetTime();
   }, []);
+
+  const handlePrevSong = useCallback(() => {
+    if (SONG_PRESETS.length === 0) return;
+    const idx = SONG_PRESETS.findIndex((s) => s.id === sceneRef.current.id);
+    const nextIdx = idx >= 0 ? (idx - 1 + SONG_PRESETS.length) % SONG_PRESETS.length : SONG_PRESETS.length - 1;
+    handleSelectPreset(SONG_PRESETS[nextIdx].id);
+  }, [handleSelectPreset]);
+
+  const handleNextSong = useCallback(() => {
+    if (SONG_PRESETS.length === 0) return;
+    const idx = SONG_PRESETS.findIndex((s) => s.id === sceneRef.current.id);
+    const nextIdx = idx >= 0 ? (idx + 1) % SONG_PRESETS.length : 0;
+    handleSelectPreset(SONG_PRESETS[nextIdx].id);
+  }, [handleSelectPreset]);
+
+  const handleSeekSong = useCallback((progress: number) => {
+    awakenAudio();
+    controllerRef.current?.seekToProgress(progress);
+  }, [awakenAudio]);
+
+  const handleChangeTempo = useCallback((tempo: number) => {
+    tempoMultiplierRef.current = tempo;
+    setTempoMultiplier(tempo);
+  }, []);
+
+  const handleRestartSong = useCallback(() => {
+    awakenAudio();
+    controllerRef.current?.seekToProgress(0);
+  }, [awakenAudio]);
 
   const handleChangeScale = useCallback((scale: ScaleId) => {
     setScene((prev) => {
@@ -397,10 +437,20 @@ export default function App() {
 
       if (e.key >= '1' && e.key <= '6') {
         const idx = Number(e.key) - 1;
-        const preset = PRESETS[idx];
-        if (preset) {
+        const song = SONG_PRESETS[idx];
+        if (song) {
           e.preventDefault();
-          handleSelectPreset(preset.id);
+          handleSelectPreset(song.id);
+        }
+        return;
+      }
+
+      if (e.key >= '7' && e.key <= '9') {
+        const idx = Number(e.key) - 7;
+        const sandbox = PRESETS[idx];
+        if (sandbox) {
+          e.preventDefault();
+          handleSelectPreset(sandbox.id);
         }
       }
     };
@@ -430,6 +480,7 @@ export default function App() {
   );
 
   const showWhisper = !soundAwakened && !whisperDismissed;
+  const hasSongBar = Boolean(scene.score);
 
   return (
     <div className="heliophone-shell">
@@ -472,7 +523,9 @@ export default function App() {
       )}
 
       <div
-        className={`whisper-pill glass-surface ${showWhisper ? '' : 'is-hidden'}`}
+        className={`whisper-pill glass-surface ${hasSongBar ? 'has-song-bar' : ''} ${
+          showWhisper ? '' : 'is-hidden'
+        }`}
         role="button"
         tabIndex={showWhisper ? 0 : -1}
         aria-hidden={!showWhisper}
@@ -491,12 +544,25 @@ export default function App() {
         <span>Click anywhere to awaken sound · Drag optics to compose</span>
       </div>
 
+      {scene.score && (
+        <SongBar
+          score={scene.score}
+          songProgress={stats.songProgress}
+          tempoMultiplier={tempoMultiplier}
+          onPrevSong={handlePrevSong}
+          onNextSong={handleNextSong}
+          onSeek={handleSeekSong}
+          onChangeTempo={handleChangeTempo}
+          onRestart={handleRestartSong}
+        />
+      )}
+
       <div className="telemetry-cluster">
         <div className="telemetry-pill glass-surface">
           {stats.fps} fps · {stats.segmentCount} rays · {stats.activeCrystals} resonant
         </div>
         <div className="shortcut-hint">
-          Space Play · M Mute · D Dup · Del Remove · 1–6 Presets
+          Space Play · M Mute · D Dup · Del · 1–6 Songs · 7–9 Bench
         </div>
       </div>
     </div>

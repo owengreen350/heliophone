@@ -4,7 +4,9 @@
 
 **Live Demo:** [https://owengreen350.github.io/heliophone/](https://owengreen350.github.io/heliophone/)
 
-![Heliophone Cathedral Prism](docs/preview.png)
+![Heliophone Canon in D Optical Songbook](docs/preview.png)
+
+![Heliophone Merry Christmas Mr. Lawrence](docs/lawrence-preview.png)
 
 ## How It Works
 
@@ -28,7 +30,16 @@ Each crystal can be voiced with four Web Audio timbres:
 - `marimba` — woody percussive resonant strikes
 - `celesta` — sparkling upper-register chime
 
-## Presets
+## Optical Songbook
+Heliophone features 6 choreographed public-domain compositions where collimated multi-voice optical emitters sweep across fixed-pitch resonant crystals (`fixedMidi`) with dark-shutter articulation and outer Cauchy dispersion prisms:
+- **Canon in D (卡农)** — Johann Pachelbel (`84 BPM`, 3 voices: singing-bowl bass, glass harmony, celesta canon lead)
+- **Jasmine Flower (茉莉花)** — Traditional Chinese (`88 BPM`, 2 voices: celesta pentatonic melody, guzheng-inspired bowl accompaniment)
+- **Für Elise (致爱丽丝)** — Ludwig van Beethoven (`118 BPM`, 2 voices: celesta melody, marimba left-hand arpeggios)
+- **Moonlight Sonata (月光奏鸣曲)** — Ludwig van Beethoven (`56 BPM`, 3 voices: deep bowl bass, continuous glass triplet arpeggios, celesta melody)
+- **Gymnopédie No. 1 (裸体歌舞)** — Erik Satie (`76 BPM`, 3 voices: waltz bowl bass, rolled Maj7 glass chords, celesta melody)
+- **Merry Christmas, Mr. Lawrence** — Ryuichi Sakamoto (`100 BPM`, 3 voices: candlelight bowl bass, suspended glass chords, crystalline celesta motif)
+
+## Sandbox Presets
 - **Cathedral Prism** — A central prism splits a broad white beam across rotating mirrors into a choir of resonant crystals.
 - **Chromatic Pendulum** — A sweeping emitter and twin mirrors trace a slow harmonic pendulum across dispersive optics.
 - **Diamond Cavern** — A diamond prism and curved mirrors bounce spectral rays through an echoing crystal chamber.
