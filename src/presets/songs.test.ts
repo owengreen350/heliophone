@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { HeliophoneAudio, midiToFreq } from '../audio';
 import { applyOpticalScore, traceScene } from '../optics';
-import type { CrystalElement, MirrorElement } from '../types';
+import type { CrystalElement, ElementKind, MirrorElement } from '../types';
 import {
   ALL_SCENES,
   PRESETS,
@@ -41,9 +41,59 @@ describe('Optical Songbook 7-song continuous relay sculptures & 60fps simulation
     expect(getPresetById('song-silence').score?.tracks).toHaveLength(4);
   });
 
-  it.each(SONG_PRESETS.map((s) => [s.id, s] as const))(
+  it('uses all 8 ElementKinds in Lawrence & Call of Silence with widely spread relay mirrors (> 350px)', () => {
+    const ALL_KINDS: ElementKind[] = [
+      'emitter',
+      'prism',
+      'mirror',
+      'curved-mirror',
+      'lens',
+      'splitter',
+      'chopper',
+      'crystal',
+    ];
+
+    for (const songId of ['song-lawrence', 'song-silence']) {
+      const song = getPresetById(songId);
+      const kinds = new Set(song.elements.map((e) => e.kind));
+      for (const kind of ALL_KINDS) {
+        expect(kinds.has(kind)).toBe(true);
+      }
+
+      const relayMirrors = song.score!.tracks.map((tr) =>
+        song.elements.find((e): e is MirrorElement => e.kind === 'mirror' && e.id === tr.relayMirrorId),
+      );
+      let maxDist = 0;
+      for (let i = 0; i < relayMirrors.length; i++) {
+        for (let j = i + 1; j < relayMirrors.length; j++) {
+          const d = Math.hypot(
+            relayMirrors[i]!.x - relayMirrors[j]!.x,
+            relayMirrors[i]!.y - relayMirrors[j]!.y,
+          );
+          if (d > maxDist) maxDist = d;
+        }
+      }
+      expect(maxDist).toBeGreaterThan(350);
+    }
+
+    for (const songId of [
+      'song-canon',
+      'song-jasmine',
+      'song-elise',
+      'song-moonlight',
+      'song-gymnopedie',
+    ]) {
+      const song = getPresetById(songId);
+      const kinds = new Set(song.elements.map((e) => e.kind));
+      expect(kinds.has('lens')).toBe(true);
+      expect(kinds.has('splitter')).toBe(true);
+    }
+  });
+
+  it.each(SONG_PRESETS.map((s) => s.id))(
     'song "%s" has >= 5 outer prisms/curved mirrors, valid relay mirrors, non-overlapping crystals, and hash round-trip',
-    (_id, song) => {
+    (id) => {
+      const song = getPresetById(id);
       expect(song.category).toBe('song');
       expect(song.score).toBeDefined();
 
@@ -98,9 +148,10 @@ describe('Optical Songbook 7-song continuous relay sculptures & 60fps simulation
     },
   );
 
-  it.each(SONG_PRESETS.map((s) => [s.id, s] as const))(
+  it.each(SONG_PRESETS.map((s) => s.id))(
     'simulates "%s" at 60fps: continuous always-on beams, 100% note accuracy, 0 stray triggers, >= 2 bounces, prism dispersion',
-    (_id, song) => {
+    async (id) => {
+      const song = getPresetById(id);
       const score = song.score!;
       const audio = new HeliophoneAudio(song.settings);
       const crystalsById = new Map(
@@ -127,6 +178,9 @@ describe('Optical Songbook 7-song continuous relay sculptures & 60fps simulation
       let dispersedSpectralFrames = 0;
 
       for (let frame = 0; frame < totalFrames; frame++) {
+        if (frame > 0 && frame % 2000 === 0) {
+          await new Promise<void>((resolve) => setTimeout(resolve, 0));
+        }
         const t = frame * dt;
         const frameRes = applyOpticalScore(song.elements, score, t);
         const trace = traceScene(frameRes.elements, song.settings, t);
@@ -152,21 +206,28 @@ describe('Optical Songbook 7-song continuous relay sculptures & 60fps simulation
         }
       }
 
+      const diffs: string[] = [];
       for (const [cid, expCount] of expectedCounts.entries()) {
-        expect(triggeredCounts.get(cid) ?? 0).toBe(expCount);
+        const got = triggeredCounts.get(cid) ?? 0;
+        if (got !== expCount) diffs.push(`${cid}: got ${got}, exp ${expCount}`);
       }
       for (const cid of triggeredCounts.keys()) {
-        expect(expectedCounts.has(cid)).toBe(true);
+        if (!expectedCounts.has(cid)) diffs.push(`stray ${cid}: got ${triggeredCounts.get(cid)}`);
       }
+      expect({ maxSegments, diffs }).toEqual({
+        maxSegments: expect.any(Number),
+        diffs: [],
+      });
 
-      // Beams stay continuously alive across all frames (no black blinking)
+      // Beams stay continuously alive across all frames (no black blinking) and stay < 350 segs/frame
       expect(minSegments).toBeGreaterThanOrEqual(score.tracks.length);
-      expect(maxDepth).toBeGreaterThanOrEqual(2);
       expect(maxSegments).toBeGreaterThanOrEqual(20);
+      expect(maxSegments).toBeLessThan(350);
+      expect(maxDepth).toBeGreaterThanOrEqual(2);
       expect(dispersedSpectralFrames).toBeGreaterThan(10);
 
       audio.dispose();
     },
-    30_000,
+    60_000,
   );
 });

@@ -4,11 +4,13 @@ import type {
   CrystalTimbre,
   CurvedMirrorElement,
   EmitterElement,
+  LensElement,
   MirrorElement,
   PrismElement,
   SceneSettings,
   SceneState,
   ScoreNote,
+  SplitterElement,
 } from '../types';
 import { LAWRENCE_SCORE_DATA, type RawScoreNote } from './scores/lawrenceData';
 import { SILENCE_SCORE_DATA } from './scores/silenceData';
@@ -317,6 +319,75 @@ function createCanonPreset(): SceneState {
     false,
   );
 
+  // Signature functional centerpiece (coherence: 0): Rose-Window Nave Optics in open center-left nave
+  const naveEmitter: EmitterElement = {
+    id: 'can-sym-emit',
+    kind: 'emitter',
+    x: 390,
+    y: 465,
+    angle: 0,
+    angularSpeed: 0,
+    label: 'Rose Nave Beam',
+    spectrum: 'white',
+    wavelength: 550,
+    intensity: 0.72,
+    coherence: 0,
+    spread: 0,
+    rayCount: 2,
+    beamWidth: 16,
+    pulseHz: 0,
+  };
+  const naveChopper: ChopperElement = {
+    id: 'can-sym-chop',
+    kind: 'chopper',
+    x: 448,
+    y: 465,
+    angle: 0.2,
+    angularSpeed: 0.45,
+    label: 'Rose Wheel',
+    radius: 30,
+    slots: 6,
+    dutyCycle: 0.55,
+  };
+  const naveLens: LensElement = {
+    id: 'can-sym-lens',
+    kind: 'lens',
+    x: 505,
+    y: 465,
+    angle: 0,
+    angularSpeed: 0,
+    label: 'Nave Focusing Lens',
+    lensType: 'convex',
+    height: 64,
+    curvature: 0.4,
+    refractiveIndex: 1.46,
+    dispersion: 0.14,
+  };
+  const naveSplitter: SplitterElement = {
+    id: 'can-sym-split',
+    kind: 'splitter',
+    x: 562,
+    y: 465,
+    angle: Math.PI / 4,
+    angularSpeed: 0,
+    label: 'Chancel Splitter',
+    length: 62,
+    ratio: 0.5,
+  };
+  const naveConcave: CurvedMirrorElement = {
+    id: 'can-sym-arc',
+    kind: 'curved-mirror',
+    x: 562,
+    y: 525,
+    angle: -Math.PI / 2 - 0.35,
+    angularSpeed: 0,
+    label: 'Crypt Caustic Mirror',
+    radius: 68,
+    arcSpan: 0.88,
+    concave: true,
+    reflectivity: 0.88,
+  };
+
   const bassPattern: Array<[number, number, number]> = [
     [50, 0, 2], [45, 2, 2], [47, 4, 2], [42, 6, 2],
     [43, 8, 2], [38, 10, 2], [43, 12, 2], [45, 14, 2],
@@ -364,9 +435,14 @@ function createCanonPreset(): SceneState {
       bass.emitter,
       harm.emitter,
       lead.emitter,
+      naveEmitter,
       bass.mirror,
       harm.mirror,
       lead.mirror,
+      naveChopper,
+      naveLens,
+      naveSplitter,
+      naveConcave,
       outerCurved,
       ...bass.crystals,
       ...harm.crystals,
@@ -466,6 +542,76 @@ function createJasminePreset(): SceneState {
     buildOuterCurvedReflector('jas-decor-arc-l', 'Moonlit Garden Arc W', 65, 310, Math.PI, 155, 0.68, false),
   ];
 
+  // Signature functional centerpiece (coherence: 0): Moonlit Pond Lens & Splitter in open upper-left sky
+  const pondEmitter: EmitterElement = {
+    id: 'jas-sym-emit',
+    kind: 'emitter',
+    x: 135,
+    y: 205,
+    angle: 0,
+    angularSpeed: 0,
+    label: 'Moonbeam Ripple Source',
+    spectrum: 'cool',
+    wavelength: 490,
+    intensity: 0.74,
+    coherence: 0,
+    spread: 0,
+    rayCount: 2,
+    beamWidth: 18,
+    pulseHz: 0,
+  };
+  const pondLens: LensElement = {
+    id: 'jas-sym-lens',
+    kind: 'lens',
+    x: 215,
+    y: 205,
+    angle: 0,
+    angularSpeed: 0,
+    label: 'Dewdrop Lens',
+    lensType: 'convex',
+    height: 66,
+    curvature: 0.42,
+    refractiveIndex: 1.46,
+    dispersion: 0.16,
+  };
+  const pondSplitter: SplitterElement = {
+    id: 'jas-sym-split',
+    kind: 'splitter',
+    x: 295,
+    y: 205,
+    angle: -Math.PI / 4,
+    angularSpeed: 0,
+    label: 'Pond Surface Splitter',
+    length: 62,
+    ratio: 0.5,
+  };
+  const pondPrism: PrismElement = {
+    id: 'jas-sym-prism',
+    kind: 'prism',
+    x: 370,
+    y: 205,
+    angle: -0.35,
+    angularSpeed: 0,
+    label: 'Jade Water Prism',
+    shape: 'equilateral',
+    size: 52,
+    refractiveIndex: 1.46,
+    dispersion: 0.18,
+  };
+  const pondConcave: CurvedMirrorElement = {
+    id: 'jas-sym-arc',
+    kind: 'curved-mirror',
+    x: 295,
+    y: 125,
+    angle: Math.PI / 2 - 0.3,
+    angularSpeed: 0,
+    label: 'Lotus Halo Reflector',
+    radius: 68,
+    arcSpan: 0.9,
+    concave: true,
+    reflectivity: 0.88,
+  };
+
   const melodyRaw: Array<[number, number, number, number]> = [
     [76, 0, 1, 0.95], [76, 1, 0.5, 0.9], [79, 1.5, 0.5, 0.95], [81, 2, 0.5, 1.0],
     [84, 2.5, 0.5, 1.02], [84, 3, 0.5, 0.98], [81, 3.5, 0.5, 0.92], [79, 4, 1, 0.95],
@@ -508,8 +654,13 @@ function createJasminePreset(): SceneState {
     elements: [
       accomp.emitter,
       melody.emitter,
+      pondEmitter,
       accomp.mirror,
       melody.mirror,
+      pondLens,
+      pondSplitter,
+      pondPrism,
+      pondConcave,
       ...decorCurvedMirrors,
       ...accomp.crystals,
       ...melody.crystals,
@@ -636,6 +787,75 @@ function createElisePreset(): SceneState {
     },
   ];
 
+  // Signature functional centerpiece (coherence: 0): Clockwork Escapement Train along open bottom floor
+  const clockEmitter: EmitterElement = {
+    id: 'eli-sym-emit',
+    kind: 'emitter',
+    x: 565,
+    y: 660,
+    angle: 0,
+    angularSpeed: 0,
+    label: 'Mainspring Beam',
+    spectrum: 'warm',
+    wavelength: 585,
+    intensity: 0.72,
+    coherence: 0,
+    spread: 0,
+    rayCount: 2,
+    beamWidth: 16,
+    pulseHz: 0,
+  };
+  const clockChopper: ChopperElement = {
+    id: 'eli-sym-chop',
+    kind: 'chopper',
+    x: 635,
+    y: 660,
+    angle: 0,
+    angularSpeed: 0.72,
+    label: 'Balance Wheel',
+    radius: 34,
+    slots: 6,
+    dutyCycle: 0.55,
+  };
+  const clockLens: LensElement = {
+    id: 'eli-sym-lens',
+    kind: 'lens',
+    x: 705,
+    y: 660,
+    angle: 0,
+    angularSpeed: 0,
+    label: 'Horology Lens',
+    lensType: 'convex',
+    height: 62,
+    curvature: 0.42,
+    refractiveIndex: 1.46,
+    dispersion: 0.14,
+  };
+  const clockSplitter: SplitterElement = {
+    id: 'eli-sym-split',
+    kind: 'splitter',
+    x: 775,
+    y: 660,
+    angle: Math.PI / 4,
+    angularSpeed: 0,
+    label: 'Escapement Splitter',
+    length: 58,
+    ratio: 0.5,
+  };
+  const clockConcave: CurvedMirrorElement = {
+    id: 'eli-sym-arc',
+    kind: 'curved-mirror',
+    x: 845,
+    y: 660,
+    angle: Math.PI + 0.35,
+    angularSpeed: 0,
+    label: 'Brass Pendulum Dish',
+    radius: 66,
+    arcSpan: 0.88,
+    concave: true,
+    reflectivity: 0.88,
+  };
+
   const melRaw: Array<[number, number, number, number]> = [
     [76, 0, 0.5, 0.95], [75, 0.5, 0.5, 0.9], [76, 1, 0.5, 0.95], [75, 1.5, 0.5, 0.9],
     [76, 2, 0.5, 0.98], [71, 2.5, 0.5, 0.92], [74, 3, 0.5, 0.95], [72, 3.5, 0.5, 0.92],
@@ -680,8 +900,13 @@ function createElisePreset(): SceneState {
     elements: [
       lh.emitter,
       mel.emitter,
+      clockEmitter,
       lh.mirror,
       mel.mirror,
+      clockChopper,
+      clockLens,
+      clockSplitter,
+      clockConcave,
       outerCurved,
       ...decorChoppers,
       ...lh.crystals,
@@ -811,6 +1036,63 @@ function createMoonlightPreset(): SceneState {
     false,
   );
 
+  // Signature functional centerpiece (coherence: 0): Lunar Telescope rising cleanly in open center-top bay
+  const lunarEmitter: EmitterElement = {
+    id: 'moo-sym-emit',
+    kind: 'emitter',
+    x: 615,
+    y: 280,
+    angle: -Math.PI / 2,
+    angularSpeed: 0,
+    label: 'Starlight Telescope Beam',
+    spectrum: 'cool',
+    wavelength: 475,
+    intensity: 0.72,
+    coherence: 0,
+    spread: 0,
+    rayCount: 2,
+    beamWidth: 16,
+    pulseHz: 0,
+  };
+  const lunarLens: LensElement = {
+    id: 'moo-sym-lens',
+    kind: 'lens',
+    x: 615,
+    y: 215,
+    angle: -Math.PI / 2,
+    angularSpeed: 0,
+    label: 'Telescope Objective',
+    lensType: 'concave',
+    height: 62,
+    curvature: 0.34,
+    refractiveIndex: 1.46,
+    dispersion: 0.14,
+  };
+  const lunarSplitter: SplitterElement = {
+    id: 'moo-sym-split',
+    kind: 'splitter',
+    x: 615,
+    y: 150,
+    angle: -Math.PI / 4,
+    angularSpeed: 0,
+    label: 'Starlight Splitter',
+    length: 58,
+    ratio: 0.5,
+  };
+  const lunarConcave: CurvedMirrorElement = {
+    id: 'moo-sym-arc',
+    kind: 'curved-mirror',
+    x: 690,
+    y: 150,
+    angle: Math.PI - 0.35,
+    angularSpeed: 0,
+    label: 'Lunar Primary Mirror',
+    radius: 66,
+    arcSpan: 0.88,
+    concave: true,
+    reflectivity: 0.88,
+  };
+
   const bassRaw: Array<[number, number, number, number]> = [
     [49, 0, 4, 0.95], [47, 4, 4, 0.92], [45, 8, 2, 0.92], [42, 10, 2, 0.9],
     [44, 12, 2, 0.92], [44, 14, 2, 0.88], [49, 16, 4, 0.95], [44, 20, 4, 0.92],
@@ -867,9 +1149,13 @@ function createMoonlightPreset(): SceneState {
       bass.emitter,
       arp.emitter,
       mel.emitter,
+      lunarEmitter,
       bass.mirror,
       arp.mirror,
       mel.mirror,
+      lunarLens,
+      lunarSplitter,
+      lunarConcave,
       outerCurved,
       ...bass.crystals,
       ...arp.crystals,
@@ -993,6 +1279,75 @@ function createGymnopediePreset(): SceneState {
     false,
   );
 
+  // Signature functional centerpiece (coherence: 0): Calder Pendulum Optical Mobile along lower-left floor
+  const calderEmitter: EmitterElement = {
+    id: 'gym-sym-emit',
+    kind: 'emitter',
+    x: 190,
+    y: 660,
+    angle: 0,
+    angularSpeed: 0,
+    label: 'Salon Candle Beam',
+    spectrum: 'warm',
+    wavelength: 600,
+    intensity: 0.72,
+    coherence: 0,
+    spread: 0,
+    rayCount: 2,
+    beamWidth: 16,
+    pulseHz: 0,
+  };
+  const calderChopper: ChopperElement = {
+    id: 'gym-sym-chop',
+    kind: 'chopper',
+    x: 260,
+    y: 660,
+    angle: 0.1,
+    angularSpeed: 0.42,
+    label: 'Mobile Escapement',
+    radius: 32,
+    slots: 5,
+    dutyCycle: 0.55,
+  };
+  const calderLens: LensElement = {
+    id: 'gym-sym-lens',
+    kind: 'lens',
+    x: 330,
+    y: 660,
+    angle: 0,
+    angularSpeed: 0,
+    label: 'Salon Glass Lens',
+    lensType: 'convex',
+    height: 62,
+    curvature: 0.42,
+    refractiveIndex: 1.46,
+    dispersion: 0.15,
+  };
+  const calderSplitter: SplitterElement = {
+    id: 'gym-sym-split',
+    kind: 'splitter',
+    x: 400,
+    y: 660,
+    angle: Math.PI / 4,
+    angularSpeed: 0,
+    label: 'Mobile Splitter',
+    length: 58,
+    ratio: 0.5,
+  };
+  const calderPrism: PrismElement = {
+    id: 'gym-sym-prism',
+    kind: 'prism',
+    x: 475,
+    y: 660,
+    angle: 0.35,
+    angularSpeed: 0,
+    label: 'Salon Amber Prism',
+    shape: 'diamond',
+    size: 50,
+    refractiveIndex: 1.46,
+    dispersion: 0.18,
+  };
+
   const bassRaw: Array<[number, number, number, number]> = [];
   for (let bar = 0; bar < 12; bar++) {
     bassRaw.push([bar % 2 === 0 ? 43 : 38, bar * 3, 2.6, 0.94]);
@@ -1053,9 +1408,14 @@ function createGymnopediePreset(): SceneState {
       bass.emitter,
       chord.emitter,
       mel.emitter,
+      calderEmitter,
       bass.mirror,
       chord.mirror,
       mel.mirror,
+      calderChopper,
+      calderLens,
+      calderSplitter,
+      calderPrism,
       outerCurved,
       ...bass.crystals,
       ...chord.crystals,
@@ -1093,24 +1453,25 @@ function createGymnopediePreset(): SceneState {
 
 // ---------------------------------------------------------------------------
 // 6. Merry Christmas, Mr. Lawrence — Verbatim Db Major / Bb Minor (96 BPM, 468 beats)
-//    "Four-Quadrant Winter Snowflake & Aurora Crown"
+//    "Four-Walled Polar Observatory & Horizontal Snow-Star Engine"
 // ---------------------------------------------------------------------------
 function createLawrencePreset(): SceneState {
-  const [bassData, midData, harmData, leadData] = [
-    LAWRENCE_SCORE_DATA.tracks[3],
-    LAWRENCE_SCORE_DATA.tracks[2],
-    LAWRENCE_SCORE_DATA.tracks[1],
+  const [leadData, harmData, midData, bassData] = [
     LAWRENCE_SCORE_DATA.tracks[0],
+    LAWRENCE_SCORE_DATA.tracks[1],
+    LAWRENCE_SCORE_DATA.tracks[2],
+    LAWRENCE_SCORE_DATA.tracks[3],
   ];
 
+  // Top Sky: Horizontal Aurora Keyboard (Track 1 Lead, celesta, 12 crystals)
   const lead = buildRelayTrack({
     idPrefix: 'law-l',
     emitterId: 'law-emit-lead',
-    emitterLabel: 'Aurora Lead Emitter',
+    emitterLabel: 'Aurora Sky Emitter',
     mirrorId: 'law-mir-lead',
-    mirrorLabel: 'Aurora Gimbal NE',
-    emitterPos: { x: 595, y: 392 },
-    mirrorPos: { x: 635, y: 365 },
+    mirrorLabel: 'Upper Aurora Gimbal',
+    emitterPos: { x: 110, y: 275 },
+    mirrorPos: { x: 585, y: 275 },
     mirrorLength: 72,
     spectrum: 'white',
     wavelength: 550,
@@ -1118,113 +1479,190 @@ function createLawrencePreset(): SceneState {
     timbre: 'celesta',
     crystalRadius: 16,
     midis: leadData.midis,
-    placeCrystal: (_i, t) => {
-      const theta = -1.46 + t * 1.41; // -1.46 .. -0.05 (Top-Right)
-      const r = 242 + t * 180;
-      return {
-        x: 635 + r * Math.cos(theta),
-        y: 365 + r * Math.sin(theta),
-      };
-    },
+    placeCrystal: (_i, t) => ({
+      x: 165 + t * 870,
+      y: 202 - 26 * 4 * t * (1 - t),
+    }),
   });
 
+  // Left Wall: Vertical Hanging Icicle Column (Track 2 Harmony, glass, 8 crystals)
   const harm = buildRelayTrack({
     idPrefix: 'law-h',
     emitterId: 'law-emit-harm',
-    emitterLabel: 'Frost Octave Emitter',
+    emitterLabel: 'Icicle Column Emitter',
     mirrorId: 'law-mir-harm',
-    mirrorLabel: 'Frost Gimbal NW',
-    emitterPos: { x: 605, y: 392 },
-    mirrorPos: { x: 565, y: 365 },
+    mirrorLabel: 'Mid-Left Icicle Gimbal',
+    emitterPos: { x: 315, y: 585 },
+    mirrorPos: { x: 315, y: 425 },
     mirrorLength: 68,
     spectrum: 'cool',
     wavelength: 485,
     intensity: 1.08,
     timbre: 'glass',
-    crystalRadius: 17,
+    crystalRadius: 16,
     midis: harmData.midis,
-    placeCrystal: (_i, t) => {
-      const theta = -3.09 + t * 1.41; // -3.09 .. -1.68 (Top-Left)
-      const r = 422 - t * 180;
-      return {
-        x: 565 + r * Math.cos(theta),
-        y: 365 + r * Math.sin(theta),
-      };
-    },
+    placeCrystal: (_i, t) => ({
+      x: 122 + Math.sin(t * Math.PI) * 26,
+      y: 310 + t * 290,
+    }),
   });
 
+  // Right Wall: Vertical Frost-Chime Waterfall (Track 3 Mid-Chord, glass, 8 crystals)
   const mid = buildRelayTrack({
     idPrefix: 'law-m',
     emitterId: 'law-emit-mid',
-    emitterLabel: 'Ice-Chord Emitter',
+    emitterLabel: 'Frost Waterfall Emitter',
     mirrorId: 'law-mir-mid',
-    mirrorLabel: 'Ice-Chord Gimbal SW',
-    emitterPos: { x: 605, y: 390 },
-    mirrorPos: { x: 565, y: 418 },
+    mirrorLabel: 'Mid-Right Frost Gimbal',
+    emitterPos: { x: 885, y: 585 },
+    mirrorPos: { x: 885, y: 415 },
     mirrorLength: 68,
     spectrum: 'cool',
     wavelength: 515,
-    intensity: 1.04,
+    intensity: 1.06,
     timbre: 'glass',
-    crystalRadius: 17,
+    crystalRadius: 16,
     midis: midData.midis,
-    placeCrystal: (_i, t) => {
-      const theta = 1.68 + t * 1.41; // +1.68 .. +3.09 (Bottom-Left)
-      const r = 210 + t * 175;
-      return {
-        x: 565 + r * Math.cos(theta),
-        y: 418 + r * Math.sin(theta),
-      };
-    },
+    placeCrystal: (_i, t) => ({
+      x: 1072 - Math.sin(t * Math.PI) * 38,
+      y: 265 + t * 305,
+    }),
   });
 
+  // Bottom Floor: Horizontal Glacier Bass Organ (Track 4 Bass, bowl, 10 crystals)
   const bass = buildRelayTrack({
     idPrefix: 'law-b',
     emitterId: 'law-emit-bass',
-    emitterLabel: 'Hearth Bowl Emitter',
+    emitterLabel: 'Glacier Bass Emitter',
     mirrorId: 'law-mir-bass',
-    mirrorLabel: 'Hearth Gimbal SE',
-    emitterPos: { x: 595, y: 390 },
-    mirrorPos: { x: 635, y: 418 },
+    mirrorLabel: 'Lower Glacier Gimbal',
+    emitterPos: { x: 430, y: 505 },
+    mirrorPos: { x: 600, y: 505 },
     mirrorLength: 68,
     spectrum: 'monochrome',
     wavelength: 605,
     intensity: 1.12,
     timbre: 'bowl',
-    crystalRadius: 17,
+    crystalRadius: 16,
     midis: bassData.midis,
-    placeCrystal: (_i, t) => {
-      const theta = 0.05 + t * 1.41; // +0.05 .. +1.46 (Bottom-Right)
-      const r = 385 - t * 175;
-      return {
-        x: 635 + r * Math.cos(theta),
-        y: 418 + r * Math.sin(theta),
-      };
-    },
+    placeCrystal: (_i, t) => ({
+      x: 245 + t * 700,
+      y: 635,
+    }),
   });
 
-  // 6 Outer Winter Prisms arcing behind the upper Left & Right Snowflake Wings
-  const rightPrisms = buildPrismsBehindCrystals(
-    'law-rp',
+  // Outer dispersion prisms behind Top Sky, Left Wall, and Right Wall (angled strictly outward, zero sideways reflection)
+  const topPrisms = buildPrismsBehindCrystals(
+    'law-tp',
     lead.mirror,
     lead.crystals,
-    [2, 6, 10],
-    82,
-    { shape: ['diamond', 'equilateral', 'diamond'], size: 58, angleOffset: 0.6 },
+    [3, 5, 8],
+    88,
+    { shape: 'equilateral', size: 48, angleOffset: -0.55, refractiveIndex: 1.42 },
   );
   const leftPrisms = buildPrismsBehindCrystals(
     'law-lp',
     harm.mirror,
     harm.crystals,
-    [1, 4, 6],
-    82,
-    { shape: ['equilateral', 'diamond', 'equilateral'], size: 58, angleOffset: -0.6 },
+    [2, 5],
+    78,
+    { shape: 'equilateral', size: 48, angleOffset: -0.38, refractiveIndex: 1.42 },
   );
+  const rightPrisms = buildPrismsBehindCrystals(
+    'law-rp',
+    mid.mirror,
+    mid.crystals,
+    [2, 5],
+    78,
+    { shape: 'equilateral', size: 48, angleOffset: 0.58, refractiveIndex: 1.42 },
+  );
+
+  // Central Horizontal Snow-Star Optical Engine (coherence: 0 — puts all 8 kinds to work!)
+  const snowEmitter: EmitterElement = {
+    id: 'law-sym-emit',
+    kind: 'emitter',
+    x: 425,
+    y: 388,
+    angle: 0,
+    angularSpeed: 0,
+    label: 'Snow-Star Core Beam',
+    spectrum: 'white',
+    wavelength: 550,
+    intensity: 0.66,
+    coherence: 0,
+    spread: 0,
+    rayCount: 2,
+    beamWidth: 22,
+    pulseHz: 0,
+  };
+  const snowChopper: ChopperElement = {
+    id: 'law-sym-chop',
+    kind: 'chopper',
+    x: 492,
+    y: 388,
+    angle: 0,
+    angularSpeed: 0.84,
+    label: 'Polar Chopper Wheel',
+    radius: 42,
+    slots: 6,
+    dutyCycle: 0.52,
+  };
+  const snowLens: LensElement = {
+    id: 'law-sym-lens',
+    kind: 'lens',
+    x: 562,
+    y: 388,
+    angle: 0,
+    angularSpeed: 0,
+    label: 'Snow-Star Focusing Lens',
+    lensType: 'convex',
+    height: 92,
+    curvature: 0.42,
+    refractiveIndex: 1.46,
+    dispersion: 0.16,
+  };
+  const snowSplitter: SplitterElement = {
+    id: 'law-sym-split',
+    kind: 'splitter',
+    x: 638,
+    y: 388,
+    angle: -Math.PI / 4,
+    angularSpeed: 0,
+    label: 'Snow-Star 50/50 Splitter',
+    length: 82,
+    ratio: 0.5,
+  };
+  const snowPrism: PrismElement = {
+    id: 'law-sym-prism',
+    kind: 'prism',
+    x: 718,
+    y: 388,
+    angle: -0.22,
+    angularSpeed: 0,
+    label: 'Ice-Rainbow Right Prism',
+    shape: 'right',
+    size: 52,
+    refractiveIndex: 1.44,
+    dispersion: 0.2,
+  };
+  const snowCurvedMirror: CurvedMirrorElement = {
+    id: 'law-sym-arc',
+    kind: 'curved-mirror',
+    x: 638,
+    y: 326,
+    angle: Math.PI / 2 + 0.54,
+    angularSpeed: 0,
+    label: 'Caustic Snow-Star Dish',
+    radius: 68,
+    arcSpan: 0.9,
+    concave: true,
+    reflectivity: 0.88,
+  };
 
   return {
     id: 'song-lawrence',
     name: 'Merry Christmas, Mr. Lawrence',
-    description: 'Verbatim D♭ major / B♭ minor 7-part Playing the Piano concert arc (~4:52) across four winter wings.',
+    description: 'Four-walled Polar Observatory framing a central Horizontal Snow-Star Engine across all 8 optical instruments (~4:52).',
     category: 'song',
     visualTheme: 'winter',
     settings: {
@@ -1238,16 +1676,23 @@ function createLawrencePreset(): SceneState {
       mid.emitter,
       harm.emitter,
       lead.emitter,
+      snowEmitter,
       bass.mirror,
       mid.mirror,
       harm.mirror,
       lead.mirror,
+      snowChopper,
+      snowLens,
+      snowSplitter,
+      snowPrism,
+      snowCurvedMirror,
       ...bass.crystals,
       ...mid.crystals,
       ...harm.crystals,
       ...lead.crystals,
-      ...rightPrisms,
+      ...topPrisms,
       ...leftPrisms,
+      ...rightPrisms,
     ],
     score: {
       title: 'Merry Christmas, Mr. Lawrence',
@@ -1286,7 +1731,7 @@ function createLawrencePreset(): SceneState {
 
 // ---------------------------------------------------------------------------
 // 7. Call of Silence — Verbatim F# Minor / D Major (66 BPM, 138 beats, ~2:05)
-//    "Four-Quadrant Dual Rising Wings of Freedom"
+//    "Diagonal Phoenix Wings & Rising Solar Crucible"
 // ---------------------------------------------------------------------------
 function createCallOfSilencePreset(): SceneState {
   const [leadData, harmData, midData, bassData] = [
@@ -1296,14 +1741,15 @@ function createCallOfSilencePreset(): SceneState {
     SILENCE_SCORE_DATA.tracks[3],
   ];
 
+  // Upper-Right: Soaring Vocal Phoenix Wing (Track 1 Lead, celesta, 14 crystals)
   const lead = buildRelayTrack({
     idPrefix: 'sil-v',
     emitterId: 'sil-emit-lead',
-    emitterLabel: 'Right Vocal Wing Emitter',
+    emitterLabel: 'Phoenix Wing Emitter',
     mirrorId: 'sil-mir-lead',
-    mirrorLabel: 'Right Vocal Gimbal NE',
-    emitterPos: { x: 605, y: 398 },
-    mirrorPos: { x: 660, y: 358 },
+    mirrorLabel: 'Upper-Right Wing Gimbal',
+    emitterPos: { x: 660, y: 485 },
+    mirrorPos: { x: 770, y: 395 },
     mirrorLength: 72,
     spectrum: 'white',
     wavelength: 550,
@@ -1311,74 +1757,65 @@ function createCallOfSilencePreset(): SceneState {
     timbre: 'celesta',
     crystalRadius: 14,
     midis: leadData.midis,
-    placeCrystal: (_i, t) => {
-      const theta = -1.52 + t * 1.50; // -1.52 .. -0.02 (Right Vocal Wing)
-      const r = 242 + t * 165;
-      return {
-        x: 660 + r * Math.cos(theta),
-        y: 358 + r * Math.sin(theta),
-      };
-    },
+    placeCrystal: (_i, t) => ({
+      x: 635 + t * 450,
+      y: 252 - t * 124 - Math.sin(t * Math.PI) * 30,
+    }),
   });
 
+  // Upper-Left: Counter-Sweeping Ember Plume (Track 2 Harmony, glass, 14 crystals)
   const harm = buildRelayTrack({
     idPrefix: 'sil-h',
     emitterId: 'sil-emit-harm',
-    emitterLabel: 'Left Feather Emitter',
+    emitterLabel: 'Ember Plume Emitter',
     mirrorId: 'sil-mir-harm',
-    mirrorLabel: 'Left Wing Gimbal NW',
-    emitterPos: { x: 595, y: 398 },
-    mirrorPos: { x: 540, y: 358 },
-    mirrorLength: 72,
+    mirrorLabel: 'Left-Upper Plume Gimbal',
+    emitterPos: { x: 435, y: 455 },
+    mirrorPos: { x: 350, y: 360 },
+    mirrorLength: 70,
     spectrum: 'cool',
     wavelength: 490,
     intensity: 1.08,
     timbre: 'glass',
     crystalRadius: 14,
     midis: harmData.midis,
-    placeCrystal: (_i, t) => {
-      const theta = -3.12 + t * 1.50; // -3.12 .. -1.62 (Left Feather Wing)
-      const r = 407 - t * 165;
-      return {
-        x: 540 + r * Math.cos(theta),
-        y: 358 + r * Math.sin(theta),
-      };
-    },
+    placeCrystal: (_i, t) => ({
+      x: 115 + t * 380 - Math.sin(t * Math.PI) * 26,
+      y: 305 - t * 140 - Math.sin(t * Math.PI) * 40,
+    }),
   });
 
+  // Lower-Left: Steep Descending Ember Staircase (Track 3 Mid-Arpeggio, marimba, 11 crystals)
   const mid = buildRelayTrack({
     idPrefix: 'sil-m',
     emitterId: 'sil-emit-mid',
-    emitterLabel: 'Ember Arpeggio Emitter',
+    emitterLabel: 'Ember Staircase Emitter',
     mirrorId: 'sil-mir-mid',
-    mirrorLabel: 'Ember Gimbal SW',
-    emitterPos: { x: 595, y: 405 },
-    mirrorPos: { x: 540, y: 430 },
+    mirrorLabel: 'Lower-Left Staircase Gimbal',
+    emitterPos: { x: 460, y: 555 },
+    mirrorPos: { x: 355, y: 465 },
     mirrorLength: 68,
     spectrum: 'warm',
     wavelength: 580,
     intensity: 1.06,
-    timbre: 'glass',
+    timbre: 'marimba',
     crystalRadius: 14,
     midis: midData.midis,
-    placeCrystal: (_i, t) => {
-      const theta = 1.64 + t * 1.44; // +1.64 .. +3.08 (Bottom-Left)
-      const r = 204 + t * 145;
-      return {
-        x: 540 + r * Math.cos(theta),
-        y: 430 + r * Math.sin(theta),
-      };
-    },
+    placeCrystal: (_i, t) => ({
+      x: 108 + t * 307 - Math.sin(t * Math.PI) * 46,
+      y: 415 + t * 213 + Math.sin(t * Math.PI) * 42,
+    }),
   });
 
+  // Lower-Right: Broad Volcanic Bass Ridge (Track 4 Bass, bowl, 12 crystals)
   const bass = buildRelayTrack({
     idPrefix: 'sil-b',
     emitterId: 'sil-emit-bass',
-    emitterLabel: 'Sun-Horizon Emitter',
+    emitterLabel: 'Volcanic Ridge Emitter',
     mirrorId: 'sil-mir-bass',
-    mirrorLabel: 'Sun-Core Gimbal SE',
-    emitterPos: { x: 605, y: 405 },
-    mirrorPos: { x: 660, y: 430 },
+    mirrorLabel: 'Lower-Right Ridge Gimbal',
+    emitterPos: { x: 680, y: 525 },
+    mirrorPos: { x: 800, y: 460 },
     mirrorLength: 68,
     spectrum: 'warm',
     wavelength: 616,
@@ -1386,48 +1823,130 @@ function createCallOfSilencePreset(): SceneState {
     timbre: 'bowl',
     crystalRadius: 14,
     midis: bassData.midis,
-    placeCrystal: (_i, t) => {
-      const theta = 0.06 + t * 1.44; // +0.06 .. +1.50 (Bottom-Right)
-      const r = 349 - t * 145;
-      return {
-        x: 660 + r * Math.cos(theta),
-        y: 430 + r * Math.sin(theta),
-      };
-    },
+    placeCrystal: (_i, t) => ({
+      x: 655 + t * 430 + Math.sin(t * Math.PI) * 48,
+      y: 628 - t * 223 + Math.sin(t * Math.PI) * 44,
+    }),
   });
 
-  // 6 outer sunset prisms behind both upper wings (tilted upward away from lower wings) + 1 outer curved wing reflector
+  // 5 outer sunset prisms behind both ascending wings (angled strictly outward, zero sideways reflection)
   const rightPrisms = buildPrismsBehindCrystals(
     'sil-rp',
     lead.mirror,
     lead.crystals,
-    [2, 7, 11],
-    76,
-    { shape: ['diamond', 'equilateral', 'diamond'], size: 58, angleOffset: -0.6 },
+    [2, 6, 11],
+    84,
+    { shape: 'equilateral', size: 48, angleOffset: -0.58, refractiveIndex: 1.42 },
   );
   const leftPrisms = buildPrismsBehindCrystals(
     'sil-lp',
     harm.mirror,
     harm.crystals,
-    [2, 6, 11],
-    76,
-    { shape: ['equilateral', 'diamond', 'equilateral'], size: 58, angleOffset: 0.6 },
+    [3, 9],
+    84,
+    { shape: 'equilateral', size: 48, angleOffset: 0.58, refractiveIndex: 1.42 },
   );
-  const outerCurved = buildOuterCurvedReflector(
-    'sil-decor-arc',
-    'Horizon Ember Arc',
-    1140,
-    435,
-    0,
-    155,
-    0.72,
-    false,
-  );
+
+  // Vertical Solar Crucible (coherence: 0 — bottom-to-top optical spine using all 8 kinds!)
+  const solarEmitter: EmitterElement = {
+    id: 'sil-sym-emit',
+    kind: 'emitter',
+    x: 545,
+    y: 635,
+    angle: -Math.PI / 2,
+    angularSpeed: 0,
+    label: 'Solar Crucible Core',
+    spectrum: 'warm',
+    wavelength: 590,
+    intensity: 0.66,
+    coherence: 0,
+    spread: 0,
+    rayCount: 2,
+    beamWidth: 22,
+    pulseHz: 0,
+  };
+  const solarChopper: ChopperElement = {
+    id: 'sil-sym-chop',
+    kind: 'chopper',
+    x: 545,
+    y: 568,
+    angle: 0,
+    angularSpeed: 0.69,
+    label: 'Crucible Chopper Wheel',
+    radius: 40,
+    slots: 5,
+    dutyCycle: 0.52,
+  };
+  const solarConcaveLens: LensElement = {
+    id: 'sil-sym-lens-div',
+    kind: 'lens',
+    x: 545,
+    y: 498,
+    angle: -Math.PI / 2,
+    angularSpeed: 0,
+    label: 'Sunrise Diverging Lens',
+    lensType: 'concave',
+    height: 84,
+    curvature: 0.34,
+    refractiveIndex: 1.46,
+    dispersion: 0.16,
+  };
+  const solarSplitter: SplitterElement = {
+    id: 'sil-sym-split',
+    kind: 'splitter',
+    x: 545,
+    y: 425,
+    angle: -Math.PI / 4,
+    angularSpeed: 0,
+    label: 'Crucible 50/50 Splitter',
+    length: 80,
+    ratio: 0.5,
+  };
+  const solarConvexLens: LensElement = {
+    id: 'sil-sym-lens-foc',
+    kind: 'lens',
+    x: 545,
+    y: 358,
+    angle: -Math.PI / 2,
+    angularSpeed: 0,
+    label: 'Crucible Focusing Lens',
+    lensType: 'convex',
+    height: 78,
+    curvature: 0.44,
+    refractiveIndex: 1.46,
+    dispersion: 0.16,
+  };
+  const solarPrism: PrismElement = {
+    id: 'sil-sym-prism',
+    kind: 'prism',
+    x: 604,
+    y: 425,
+    angle: 0.22,
+    angularSpeed: 0,
+    label: 'Sunset Crucible Diamond',
+    shape: 'diamond',
+    size: 46,
+    refractiveIndex: 1.42,
+    dispersion: 0.2,
+  };
+  const solarCurvedMirror: CurvedMirrorElement = {
+    id: 'sil-sym-arc',
+    kind: 'curved-mirror',
+    x: 672,
+    y: 416,
+    angle: Math.PI + 0.45,
+    angularSpeed: 0,
+    label: 'Sunset Caustic Dish',
+    radius: 68,
+    arcSpan: 0.95,
+    concave: true,
+    reflectivity: 0.88,
+  };
 
   return {
     id: 'song-silence',
     name: 'Call of Silence',
-    description: 'Verbatim F# minor / D major 42-stanza Hiroyuki Sawano transcription (~2:05) across dual rising wings.',
+    description: 'Diagonal Phoenix Wings framing a rising Vertical Solar Crucible across all 8 optical instruments (~2:05).',
     category: 'song',
     visualTheme: 'ember',
     settings: {
@@ -1441,11 +1960,17 @@ function createCallOfSilencePreset(): SceneState {
       mid.emitter,
       harm.emitter,
       lead.emitter,
+      solarEmitter,
       bass.mirror,
       mid.mirror,
       harm.mirror,
       lead.mirror,
-      outerCurved,
+      solarChopper,
+      solarConcaveLens,
+      solarSplitter,
+      solarConvexLens,
+      solarPrism,
+      solarCurvedMirror,
       ...bass.crystals,
       ...mid.crystals,
       ...harm.crystals,

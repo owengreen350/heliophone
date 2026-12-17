@@ -33,14 +33,14 @@ Each crystal can be voiced with four Web Audio timbres:
 - `celesta` — sparkling upper-register chime
 
 ## Optical Songbook
-Heliophone features 7 choreographed public-domain compositions—each sculpted as a bespoke optical installation with **continuous fluid gimbal steering-mirror sweeps**, coherent beat focusing (`coherence` / `resonantEnergy`), fixed-pitch resonant crystals (`fixedMidi`), panoramic outer Cauchy dispersion prisms, volumetric silk-ribbon light wakes, and an atmospheric canvas world:
-- **Canon in D (卡农)** — Johann Pachelbel (`84 BPM`, *Cathedral* world: stained-glass arch, vertical organ column, diagonal choir)
-- **Jasmine Flower (茉莉花)** — Traditional Chinese (`88 BPM`, *Lotus* world: moonlit pond lotus curve, horizontal guzheng zither)
-- **Für Elise (致爱丽丝)** — Ludwig van Beethoven (`118 BPM`, *Clockwork* world: symmetric butterfly wing, diagonal music-box comb)
-- **Moonlight Sonata (月光奏鸣曲)** — Ludwig van Beethoven (`56 BPM`, *Moonlight* world: lake horizon bass, celestial wave, three high stars)
-- **Gymnopédie No. 1 (裸体歌舞)** — Erik Satie (`76 BPM`, *Salon* world: three Calder-inspired suspended chandelier tiers)
-- **Merry Christmas, Mr. Lawrence** — Ryuichi Sakamoto (`96 BPM`, verbatim D♭ major / B♭ minor 7-part *Playing the Piano* concert arc, 468 beats / ~4:52, *Winter* world: four-quadrant winter snowflake & Aurora crown)
-- **Call of Silence** — Hiroyuki Sawano (`66 BPM`, verbatim F# minor / D major 42-stanza transcription, 138 beats / ~2:05, *Ember* world: four-quadrant dual rising wings over a molten twilight horizon)
+Heliophone features 7 choreographed public-domain compositions—each sculpted as a bespoke optical installation combining **all 8 optical instruments** (`emitter`, `prism`, `mirror`, `curved-mirror`, `lens`, `splitter`, `chopper`, and `crystal`) with **continuous fluid gimbal steering-mirror sweeps**, coherent beat focusing (`coherence` / `resonantEnergy`), fixed-pitch resonant crystals (`fixedMidi`), panoramic outer Cauchy dispersion prisms, volumetric silk-ribbon light wakes, and an atmospheric canvas world:
+- **Canon in D (卡农)** — Johann Pachelbel (`84 BPM`, *Cathedral* world: stained-glass arch, vertical organ column, diagonal choir, and central Rose-Nave chopper/lens/splitter/caustic centerpiece)
+- **Jasmine Flower (茉莉花)** — Traditional Chinese (`88 BPM`, *Lotus* world: moonlit pond lotus curve, horizontal guzheng zither, and Moonbeam dewdrop lens/splitter/prism/halo centerpiece)
+- **Für Elise (致爱丽丝)** — Ludwig van Beethoven (`118 BPM`, *Clockwork* world: symmetric butterfly wing, diagonal music-box comb, and brass mainspring escapement chopper/lens/splitter/dish train)
+- **Moonlight Sonata (月光奏鸣曲)** — Ludwig van Beethoven (`56 BPM`, *Moonlight* world: lake horizon bass, celestial wave, three high stars, and starlight concave-lens telescope/splitter/primary-mirror centerpiece)
+- **Gymnopédie No. 1 (裸体歌舞)** — Erik Satie (`76 BPM`, *Salon* world: three Calder-inspired suspended chandelier tiers and lower salon mobile chopper/lens/splitter/prism train)
+- **Merry Christmas, Mr. Lawrence** — Ryuichi Sakamoto (`96 BPM`, verbatim D♭ major / B♭ minor 7-part *Playing the Piano* concert arc, 468 beats / ~4:52, *Winter* world: **Four-Walled Polar Observatory & Horizontal Snow-Star Engine** engaging all 8 optical instruments functionally—chopper wheel, convex focusing lens, 50/50 beam splitter, right-angle rainbow prism, and caustic snow-star curved dish inside the open central hall)
+- **Call of Silence** — Hiroyuki Sawano (`66 BPM`, verbatim F# minor / D major 42-stanza transcription, 138 beats / ~2:05, *Ember* world: **Diagonal Phoenix Wings & Rising Solar Crucible** engaging all 8 optical instruments functionally—rotating chopper wheel, concave diverging lens, 50/50 beam splitter, convex focusing lens, diamond prism, and sunset caustic curved mirror)
 
 ## Sandbox Presets
 - **Cathedral Prism** — A central prism splits a broad white beam across rotating mirrors into a choir of resonant crystals.
