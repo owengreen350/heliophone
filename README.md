@@ -1,0 +1,59 @@
+# Heliophone — Optical Acoustic Synthesizer
+
+**Heliophone** is an interactive 2D optical-bench acoustic synthesizer. Arrange light emitters, dispersive glass prisms, flat and curved mirrors, lenses, beam splitters, rotating optical choppers, and resonant crystals on a live `1200×760` optical bench—and hear the refracted spectrum sing.
+
+**Live Demo:** [https://owengreen350.github.io/heliophone/](https://owengreen350.github.io/heliophone/)
+
+![Heliophone Cathedral Prism](docs/preview.png)
+
+## How It Works
+
+### Optical Physics Engine
+- **Spectral Ray Tracing:** White and tinted light sources emit discrete spectral bands (`380nm`–`740nm`) rendered with physically inspired wavelength-to-RGB color mapping and additive glow.
+- **Snell's Law & Cauchy Dispersion:** Prisms and lenses refract each wavelength using wavelength-dependent refractive indices, fanning white beams into vivid rainbows with total internal reflection (TIR) support.
+- **Reflection, Focusing & Modulation:** Flat mirrors, parabolic/spherical curved mirrors, beam splitters, and spinning slotted choppers shape beams in real time into dynamic polyrhythmic light paths.
+- **Resonant Crystals:** When a beam illuminates a crystal, its optical energy, dominant wavelength, and facet geometry excite a synthesized acoustic voice.
+
+### Musical Scales & Timbres
+Heliophone quantizes crystal triggers to five harmonic scales:
+- **Lydian** — luminous, suspended major intervals (`#4`)
+- **Pentatonic** — open, consonant five-note intervals
+- **Hirajoshi** — delicate Japanese koto-inspired minor intervals
+- **Dorian** — expressive, modal minor with a natural sixth
+- **Harmonic** — rich harmonic minor color
+
+Each crystal can be voiced with four Web Audio timbres:
+- `glass` — pure bell-like crystal harmonics
+- `bowl` — warm singing-bowl partials with gentle shimmer
+- `marimba` — woody percussive resonant strikes
+- `celesta` — sparkling upper-register chime
+
+## Presets
+- **Cathedral Prism** — A central prism splits a broad white beam across rotating mirrors into a choir of resonant crystals.
+- **Chromatic Pendulum** — A sweeping emitter and twin mirrors trace a slow harmonic pendulum across dispersive optics.
+- **Diamond Cavern** — A diamond prism and curved mirrors bounce spectral rays through an echoing crystal chamber.
+- **Twin Galaxies** — Counter-rotating choppers modulate dual warm/cool beams into interlocking polyrhythms.
+- **Prism Waterfall** — Cascading splitters and angled prisms pour multi-band light down a vertical scale of crystals.
+- **Empty Studio** — A clean optical bench ready for your own instrument designs.
+
+## Controls & Shortcuts
+- **Click / Drag** elements on the bench to reposition them; drag the rotation ring handle to aim.
+- **Tool Palette** (`Add Element`) to drop emitters, prisms, mirrors, curved mirrors, lenses, splitters, choppers, or crystals onto the bench.
+- **Inspector Panel** to tune refractive index, dispersion, rotation speed (`angularSpeed`), timbre, scale, root note, reverb mix, and bloom strength.
+- **Play / Pause** (`Space`) toggles optical animation and live synthesis.
+- **Share URL** encodes the entire optical bench into a compact URL hash for instant sharing.
+
+## Development
+
+```bash
+pnpm install
+pnpm dev
+```
+
+Build and verify:
+
+```bash
+pnpm typecheck
+pnpm test
+pnpm build
+```
