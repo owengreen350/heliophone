@@ -189,22 +189,22 @@ export function applyOpticalScore(
         : shortestDelta2Pi(prevAngle, nextAngle)
       : shortestDelta2Pi(prevAngle, nextAngle);
 
-    // Coherent beat focus guarantees >= 45 ms of incoherent glide between consecutive notes
-    // while keeping the optical beam alive and luminous across the entire sweep.
+    // Coherent beat focus (~42 ms) dwells briefly for reliable triggering while leaving
+    // ~85-90% of every interval as uninterrupted continuous pendulum motion.
     const focusBeats = Math.min(
-      prev.note.duration * 0.42,
-      Math.max((0.085 * score.bpm) / 60, 0.13),
-      span * 0.55,
+      prev.note.duration * 0.28,
+      Math.max((0.044 * score.bpm) / 60, 0.065),
+      span * 0.35,
     );
     const isFocused = dtPrev < focusBeats;
     const coherence = isFocused ? 1.0 : 0.0;
 
     // Dwell dead-center on prev.target throughout coherent beat focus, then glide smoothly
-    // along a C1 trajectory across [focusBeats, span] so adjacent crystals never trigger falsely.
+    // along a symmetric harmonic-pendulum trajectory across [focusBeats, span].
     const uGlide = clamp((dtPrev - focusBeats) / Math.max(1e-4, span - focusBeats), 0, 1);
     let sweptAngle: number;
     if (Math.abs(delta) >= 0.012) {
-      const s = 0.5 - 0.5 * Math.cos(Math.PI * Math.pow(uGlide, 1.35));
+      const s = 0.5 - 0.5 * Math.cos(Math.PI * uGlide);
       sweptAngle = prevAngle + delta * s;
     } else {
       const bowAmp = relayMirror ? 0.042 : 0.085;
@@ -218,10 +218,10 @@ export function applyOpticalScore(
       intensity =
         emitterEl.intensity *
         (prev.note.velocity ?? 1) *
-        (0.95 + 0.35 * Math.sin(Math.PI * phase));
+        (1.0 + 0.3 * Math.sin(Math.PI * phase));
       activeSet.add(prev.target.id);
     } else {
-      intensity = emitterEl.intensity * (dtPrev < prev.note.duration + 1.5 ? 0.44 : 0.22);
+      intensity = emitterEl.intensity * (dtPrev < prev.note.duration + 1.5 ? 0.5 : 0.26);
     }
 
     if (relayMirror) {

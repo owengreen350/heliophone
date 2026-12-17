@@ -54,8 +54,8 @@ interface ActiveSpark {
 const MAX_TRAIL_FRAMES = 14;
 const TRAIL_SAMPLE_MS = 32;
 const TRAIL_LIFETIME_MS = 450;
-const RIBBON_LIFETIME_MS = 650;
-const MAX_RIBBONS = 160;
+const RIBBON_LIFETIME_MS = 720;
+const MAX_RIBBONS = 180;
 const SPARK_LIFETIME_MS = 900;
 const CHORD_FILAMENT_MS = 750;
 
@@ -220,7 +220,7 @@ export class BeamRenderer {
 
           const dot = Math.max(-1, Math.min(1, (cdx * pdx + cdy * pdy) / (cLen * pLen)));
           const angleDelta = Math.acos(dot);
-          if (angleDelta > 0.004 && angleDelta < 0.7 && angleDelta < bestScore) {
+          if (angleDelta > 0.004 && angleDelta < 0.85 && angleDelta < bestScore) {
             bestScore = angleDelta;
             bestIdx = j;
           }
@@ -277,12 +277,14 @@ export class BeamRenderer {
           Math.hypot(rb.x1 - rb.x0, rb.y1 - rb.y0),
           Math.hypot(rb.x2 - rb.x0, rb.y2 - rb.y0)
         );
-        const alpha0 = Math.min(0.24, 0.16 * decay * rb.intensity);
-        const alpha1 = alpha0 * 0.15;
+        const alpha0 = Math.min(0.28, 0.24 * decay * rb.intensity);
+        const alphaMid = alpha0 * 0.52;
+        const alpha1 = alpha0 * 0.08;
         if (alpha0 < 0.006 || rLen < 1) continue;
 
         const grad = ctx.createRadialGradient(rb.x0, rb.y0, 4, rb.x0, rb.y0, rLen);
         grad.addColorStop(0, `rgba(${rb.r}, ${rb.g}, ${rb.b}, ${alpha0.toFixed(3)})`);
+        grad.addColorStop(0.55, `rgba(${rb.r}, ${rb.g}, ${rb.b}, ${alphaMid.toFixed(3)})`);
         grad.addColorStop(1, `rgba(${rb.r}, ${rb.g}, ${rb.b}, ${alpha1.toFixed(3)})`);
         ctx.fillStyle = grad;
         ctx.beginPath();
@@ -439,18 +441,19 @@ export class BeamRenderer {
       const g = Math.round(s.g);
       const b = Math.round(s.b);
       const glassBoost = s.insideGlass ? 0.85 : 1;
+      const prismBoost = s.depth >= 2 ? 1.22 : 1;
 
       // Pass A: Wide soft aura
-      const auraAlpha = Math.min(0.38, 0.19 * intensity * glassBoost);
+      const auraAlpha = Math.min(0.46, 0.19 * intensity * glassBoost * prismBoost);
       ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${auraAlpha.toFixed(3)})`;
-      ctx.lineWidth = 5.4 + intensity * 3.8;
+      ctx.lineWidth = (5.4 + intensity * 3.8) * (s.depth >= 2 ? 1.12 : 1);
       ctx.beginPath();
       ctx.moveTo(s.x1, s.y1);
       ctx.lineTo(s.x2, s.y2);
       ctx.stroke();
 
       // Pass B: Vibrant spectral body
-      const bodyAlpha = Math.min(0.92, 0.62 * intensity * glassBoost);
+      const bodyAlpha = Math.min(0.95, 0.62 * intensity * glassBoost * prismBoost);
       ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${bodyAlpha.toFixed(3)})`;
       ctx.lineWidth = 2.0 + intensity * 1.6;
       ctx.beginPath();

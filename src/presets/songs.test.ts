@@ -35,8 +35,10 @@ describe('Optical Songbook 7-song continuous relay sculptures & 60fps simulation
     expect(new Set(themes).size).toBe(7);
     expect(PRESETS).toHaveLength(6);
     expect(ALL_SCENES).toHaveLength(13);
-    expect(getPresetById('song-lawrence').score?.loopBeats).toBe(208);
-    expect(getPresetById('song-silence').score?.loopBeats).toBe(128);
+    expect(getPresetById('song-lawrence').score?.loopBeats).toBe(468);
+    expect(getPresetById('song-lawrence').score?.tracks).toHaveLength(4);
+    expect(getPresetById('song-silence').score?.loopBeats).toBe(138);
+    expect(getPresetById('song-silence').score?.tracks).toHaveLength(4);
   });
 
   it.each(SONG_PRESETS.map((s) => [s.id, s] as const))(
@@ -165,5 +167,6 @@ describe('Optical Songbook 7-song continuous relay sculptures & 60fps simulation
 
       audio.dispose();
     },
+    30_000,
   );
 });

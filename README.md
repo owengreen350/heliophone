@@ -39,8 +39,8 @@ Heliophone features 7 choreographed public-domain compositions—each sculpted a
 - **Für Elise (致爱丽丝)** — Ludwig van Beethoven (`118 BPM`, *Clockwork* world: symmetric butterfly wing, diagonal music-box comb)
 - **Moonlight Sonata (月光奏鸣曲)** — Ludwig van Beethoven (`56 BPM`, *Moonlight* world: lake horizon bass, celestial wave, three high stars)
 - **Gymnopédie No. 1 (裸体歌舞)** — Erik Satie (`76 BPM`, *Salon* world: three Calder-inspired suspended chandelier tiers)
-- **Merry Christmas, Mr. Lawrence** — Ryuichi Sakamoto (`96 BPM`, complete 52-bar / ~2m10s 6-movement concert work, *Winter* world: six-pointed snowflake & Aurora frost crown)
-- **Call of Silence** — Hiroyuki Sawano (`74 BPM`, 32-bar / ~1m44s arrangement, *Ember* world: dual rising crimson-and-white wings over a molten twilight horizon)
+- **Merry Christmas, Mr. Lawrence** — Ryuichi Sakamoto (`96 BPM`, verbatim D♭ major / B♭ minor 7-part *Playing the Piano* concert arc, 468 beats / ~4:52, *Winter* world: four-quadrant winter snowflake & Aurora crown)
+- **Call of Silence** — Hiroyuki Sawano (`66 BPM`, verbatim F# minor / D major 42-stanza transcription, 138 beats / ~2:05, *Ember* world: four-quadrant dual rising wings over a molten twilight horizon)
 
 ## Sandbox Presets
 - **Cathedral Prism** — A central prism splits a broad white beam across rotating mirrors into a choir of resonant crystals.

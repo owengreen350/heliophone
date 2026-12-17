@@ -526,18 +526,18 @@ describe('optical score choreography', () => {
 
   it('performs continuous violin-bow oscillation across repeated identical notes with coherence=0 between beats', () => {
     // Note 1 (beat 0, dur 0.5) -> Note 2 (beat 0.5, dur 0.5) both target crys-a.
-    // focusBeats = min(0.5*0.42=0.21, max(0.17, 0.13)=0.17, 0.5*0.55=0.275) = 0.17.
-    // Midpoint of glide [0.17, 0.5] is beat 0.335 (uGlide = 0.5).
+    // focusBeats = min(0.5*0.28=0.14, max(0.088, 0.065)=0.088, 0.5*0.35=0.175) = 0.088.
+    // Midpoint of glide [0.088, 0.5] is beat 0.294 (uGlide = 0.5).
     const angleA = Math.atan2(crysA.y - emitter.y, crysA.x - emitter.x);
 
-    const midBow1 = applyOpticalScore([emitter, crysA, crysB], score, (0.335 * 60) / score.bpm);
+    const midBow1 = applyOpticalScore([emitter, crysA, crysB], score, (0.294 * 60) / score.bpm);
     const emBow1 = midBow1.elements[0] as EmitterElement;
     expect(midBow1.activeCrystalIds).toEqual([]);
     expect(emBow1.coherence).toBe(0);
-    // Beam remains luminous (intensity > 0) during incoherent bow glide!
-    expect(emBow1.intensity).toBeCloseTo(0.44, 2);
+    // Beam remains lush and luminous (0.50) during incoherent bow glide!
+    expect(emBow1.intensity).toBeCloseTo(0.5, 2);
     expect(emBow1.angle).toBeCloseTo(angleA + 0.085, 5);
-    expect(traceScene(midBow1.elements, BASE_SETTINGS, (0.335 * 60) / score.bpm).segments.length).toBeGreaterThan(0);
+    expect(traceScene(midBow1.elements, BASE_SETTINGS, (0.294 * 60) / score.bpm).segments.length).toBeGreaterThan(0);
 
     // Note 2 starts at beat 0.5 -> dead-center coherent focus again!
     const reopen = applyOpticalScore([emitter, crysA, crysB], score, (0.501 * 60) / score.bpm);
@@ -551,7 +551,7 @@ describe('optical score choreography', () => {
     const angleA = Math.atan2(crysA.y - emitter.y, crysA.x - emitter.x);
     const angleB = Math.atan2(crysB.y - emitter.y, crysB.x - emitter.x);
 
-    // Note 2 (beat 0.5, dur 0.5, crys-a) -> Note 3 (beat 2.0, crys-b): span = 1.5, focusBeats = 0.17.
+    // Note 2 (beat 0.5, dur 0.5, crys-a) -> Note 3 (beat 2.0, crys-b): span = 1.5, focusBeats = 0.088.
     const earlySweep = applyOpticalScore([emitter, crysA, crysB], score, (0.9 * 60) / score.bpm);
     const midSweep = applyOpticalScore([emitter, crysA, crysB], score, (1.25 * 60) / score.bpm);
     const lateSweep = applyOpticalScore([emitter, crysA, crysB], score, (1.85 * 60) / score.bpm);
@@ -566,9 +566,9 @@ describe('optical score choreography', () => {
     expect(midEm.intensity).toBeGreaterThan(0.2);
     expect(lateEm.intensity).toBeGreaterThan(0.2);
 
-    // Verify exact s(uGlide) formula at beat = 1.25 (dtPrev = 0.75, uGlide = (0.75 - 0.17) / (1.5 - 0.17)).
-    const uGlide = (0.75 - 0.17) / (1.5 - 0.17);
-    const expectedS = 0.5 - 0.5 * Math.cos(Math.PI * Math.pow(uGlide, 1.35));
+    // Verify symmetric harmonic-pendulum s(uGlide) formula at beat = 1.25 (dtPrev = 0.75).
+    const uGlide = (0.75 - 0.088) / (1.5 - 0.088);
+    const expectedS = 0.5 - 0.5 * Math.cos(Math.PI * uGlide);
     expect(midEm.angle).toBeCloseTo(angleA + (angleB - angleA) * expectedS, 5);
     expect(earlyEm.angle).toBeGreaterThan(angleA);
     expect(lateEm.angle).toBeGreaterThan(midEm.angle);
@@ -579,7 +579,7 @@ describe('optical score choreography', () => {
     const tailLate = applyOpticalScore([emitter, crysA, crysB], score, ((4 + 3.8) * 60) / score.bpm);
     const tailLateEm = tailLate.elements[0] as EmitterElement;
     expect(tailLate.currentBeat).toBeCloseTo(3.8, 6);
-    expect(tailLateEm.intensity).toBeCloseTo(0.44, 2); // dtPrev=1.8 < duration(1)+1.5
+    expect(tailLateEm.intensity).toBeCloseTo(0.5, 2); // dtPrev=1.8 < duration(1)+1.5
     expect(tailLateEm.angle).toBeLessThan((tailEarly.elements[0] as EmitterElement).angle);
     expect(tailLateEm.angle).toBeGreaterThan(angleA);
   });

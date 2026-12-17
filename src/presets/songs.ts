@@ -10,6 +10,8 @@ import type {
   SceneState,
   ScoreNote,
 } from '../types';
+import { LAWRENCE_SCORE_DATA, type RawScoreNote } from './scores/lawrenceData';
+import { SILENCE_SCORE_DATA } from './scores/silenceData';
 
 interface Point {
   x: number;
@@ -1090,371 +1092,192 @@ function createGymnopediePreset(): SceneState {
 }
 
 // ---------------------------------------------------------------------------
-// 6. Merry Christmas, Mr. Lawrence — Complete 52-Bar / 208-Beat 6-Mvt (~2m10s)
-//    "Six-Pointed Winter Snowflake & Aurora Crown"
+// 6. Merry Christmas, Mr. Lawrence — Verbatim Db Major / Bb Minor (96 BPM, 468 beats)
+//    "Four-Quadrant Winter Snowflake & Aurora Crown"
 // ---------------------------------------------------------------------------
 function createLawrencePreset(): SceneState {
+  const [bassData, midData, harmData, leadData] = [
+    LAWRENCE_SCORE_DATA.tracks[3],
+    LAWRENCE_SCORE_DATA.tracks[2],
+    LAWRENCE_SCORE_DATA.tracks[1],
+    LAWRENCE_SCORE_DATA.tracks[0],
+  ];
+
+  const lead = buildRelayTrack({
+    idPrefix: 'law-l',
+    emitterId: 'law-emit-lead',
+    emitterLabel: 'Aurora Lead Emitter',
+    mirrorId: 'law-mir-lead',
+    mirrorLabel: 'Aurora Gimbal NE',
+    emitterPos: { x: 595, y: 392 },
+    mirrorPos: { x: 635, y: 365 },
+    mirrorLength: 72,
+    spectrum: 'white',
+    wavelength: 550,
+    intensity: 1.2,
+    timbre: 'celesta',
+    crystalRadius: 16,
+    midis: leadData.midis,
+    placeCrystal: (_i, t) => {
+      const theta = -1.46 + t * 1.41; // -1.46 .. -0.05 (Top-Right)
+      const r = 242 + t * 180;
+      return {
+        x: 635 + r * Math.cos(theta),
+        y: 365 + r * Math.sin(theta),
+      };
+    },
+  });
+
+  const harm = buildRelayTrack({
+    idPrefix: 'law-h',
+    emitterId: 'law-emit-harm',
+    emitterLabel: 'Frost Octave Emitter',
+    mirrorId: 'law-mir-harm',
+    mirrorLabel: 'Frost Gimbal NW',
+    emitterPos: { x: 605, y: 392 },
+    mirrorPos: { x: 565, y: 365 },
+    mirrorLength: 68,
+    spectrum: 'cool',
+    wavelength: 485,
+    intensity: 1.08,
+    timbre: 'glass',
+    crystalRadius: 17,
+    midis: harmData.midis,
+    placeCrystal: (_i, t) => {
+      const theta = -3.09 + t * 1.41; // -3.09 .. -1.68 (Top-Left)
+      const r = 422 - t * 180;
+      return {
+        x: 565 + r * Math.cos(theta),
+        y: 365 + r * Math.sin(theta),
+      };
+    },
+  });
+
+  const mid = buildRelayTrack({
+    idPrefix: 'law-m',
+    emitterId: 'law-emit-mid',
+    emitterLabel: 'Ice-Chord Emitter',
+    mirrorId: 'law-mir-mid',
+    mirrorLabel: 'Ice-Chord Gimbal SW',
+    emitterPos: { x: 605, y: 390 },
+    mirrorPos: { x: 565, y: 418 },
+    mirrorLength: 68,
+    spectrum: 'cool',
+    wavelength: 515,
+    intensity: 1.04,
+    timbre: 'glass',
+    crystalRadius: 17,
+    midis: midData.midis,
+    placeCrystal: (_i, t) => {
+      const theta = 1.68 + t * 1.41; // +1.68 .. +3.09 (Bottom-Left)
+      const r = 210 + t * 175;
+      return {
+        x: 565 + r * Math.cos(theta),
+        y: 418 + r * Math.sin(theta),
+      };
+    },
+  });
+
   const bass = buildRelayTrack({
     idPrefix: 'law-b',
     emitterId: 'law-emit-bass',
-    emitterLabel: 'Hearth Emitter',
+    emitterLabel: 'Hearth Bowl Emitter',
     mirrorId: 'law-mir-bass',
-    mirrorLabel: 'Hearth Gimbal Mirror',
-    emitterPos: { x: 665, y: 575 },
-    mirrorPos: { x: 740, y: 455 },
+    mirrorLabel: 'Hearth Gimbal SE',
+    emitterPos: { x: 595, y: 390 },
+    mirrorPos: { x: 635, y: 418 },
     mirrorLength: 68,
     spectrum: 'monochrome',
     wavelength: 605,
     intensity: 1.12,
     timbre: 'bowl',
-    crystalRadius: 19,
-    midis: [40, 41, 43, 45, 47, 48, 50, 52],
-    placeCrystal: (_i, t) => {
-      const angle = -0.35 + t * 1.18;
-      const r = 185 + Math.sin(t * Math.PI) * 145;
-      return {
-        x: Math.max(790, Math.min(1075, 740 + r * Math.cos(angle))),
-        y: Math.max(385, Math.min(605, 455 + r * Math.sin(angle))),
-      };
-    },
-  });
-
-  const glass = buildRelayTrack({
-    idPrefix: 'law-g',
-    emitterId: 'law-emit-glass',
-    emitterLabel: 'Frost Wing Emitter',
-    mirrorId: 'law-mir-glass',
-    mirrorLabel: 'Frost Gimbal Mirror',
-    emitterPos: { x: 535, y: 575 },
-    mirrorPos: { x: 460, y: 455 },
-    mirrorLength: 68,
-    spectrum: 'cool',
-    wavelength: 485,
-    intensity: 1.06,
-    timbre: 'glass',
-    crystalRadius: 19,
-    midis: [59, 60, 62, 64, 67, 69, 71, 72],
-    placeCrystal: (_i, t) => {
-      const angle = Math.PI + 0.35 - t * 1.18;
-      const r = 185 + Math.sin(t * Math.PI) * 145;
-      return {
-        x: Math.max(125, Math.min(410, 460 + r * Math.cos(angle))),
-        y: Math.max(385, Math.min(605, 455 + r * Math.sin(angle))),
-      };
-    },
-  });
-
-  const lead = buildRelayTrack({
-    idPrefix: 'law-l',
-    emitterId: 'law-emit-lead',
-    emitterLabel: 'Arctic Crown Emitter',
-    mirrorId: 'law-mir-lead',
-    mirrorLabel: 'Ice-Core Gimbal Mirror',
-    emitterPos: { x: 600, y: 520 },
-    mirrorPos: { x: 600, y: 385 },
-    mirrorLength: 74,
-    spectrum: 'white',
-    wavelength: 550,
-    intensity: 1.2,
-    timbre: 'celesta',
     crystalRadius: 17,
-    midis: [62, 64, 67, 69, 71, 72, 74, 76, 79, 81, 83, 84],
+    midis: bassData.midis,
     placeCrystal: (_i, t) => {
-      const halfSpan = (128 * Math.PI) / 360;
-      const theta = -Math.PI / 2 - halfSpan + t * (halfSpan * 2);
-      const r = 270;
+      const theta = 0.05 + t * 1.41; // +0.05 .. +1.46 (Bottom-Right)
+      const r = 385 - t * 175;
       return {
-        x: 600 + r * Math.cos(theta),
-        y: 385 + r * Math.sin(theta),
+        x: 635 + r * Math.cos(theta),
+        y: 418 + r * Math.sin(theta),
       };
     },
   });
 
-  // 5 Outer Winter Prisms behind the Aurora Crown + 2 frosted outer curved mirrors
-  const prisms = buildPrismsBehindCrystals(
-    'law',
+  // 6 Outer Winter Prisms arcing behind the upper Left & Right Snowflake Wings
+  const rightPrisms = buildPrismsBehindCrystals(
+    'law-rp',
     lead.mirror,
     lead.crystals,
-    [1, 3, 5, 8, 10],
-    96,
-    { shape: ['diamond', 'equilateral', 'diamond', 'equilateral', 'diamond'], size: 62, angleOffset: 0.6 },
+    [2, 6, 10],
+    82,
+    { shape: ['diamond', 'equilateral', 'diamond'], size: 58, angleOffset: 0.6 },
   );
-  const outerCurved: CurvedMirrorElement[] = [
-    buildOuterCurvedReflector('law-decor-arc-l', 'Glacier Wing W', 65, 290, Math.PI, 150, 0.72, false),
-    buildOuterCurvedReflector('law-decor-arc-r', 'Glacier Wing E', 1135, 290, 0, 150, 0.72, false),
-  ];
-
-  const pushGlassEighthsBar = (
-    out: Array<[number, number, number, number]>,
-    bar: number,
-    velScale: number = 1,
-  ): void => {
-    const b = bar * 4;
-    const kind = bar % 4;
-    if (kind === 0) {
-      out.push(
-        [60, b + 0.5, 0.5, 0.8 * velScale], [67, b + 1.0, 0.5, 0.84 * velScale], [69, b + 1.5, 0.5, 0.88 * velScale],
-        [64, b + 2.5, 0.5, 0.8 * velScale], [69, b + 3.0, 0.5, 0.88 * velScale], [67, b + 3.5, 0.5, 0.84 * velScale],
-      );
-    } else if (kind === 1) {
-      out.push(
-        [62, b + 0.5, 0.5, 0.8 * velScale], [69, b + 1.0, 0.5, 0.84 * velScale], [71, b + 1.5, 0.5, 0.88 * velScale],
-        [62, b + 2.5, 0.5, 0.8 * velScale], [67, b + 3.0, 0.5, 0.84 * velScale], [71, b + 3.5, 0.5, 0.88 * velScale],
-      );
-    } else if (kind === 2) {
-      out.push(
-        [64, b + 0.5, 0.5, 0.8 * velScale], [69, b + 1.0, 0.5, 0.84 * velScale], [72, b + 1.5, 0.5, 0.88 * velScale],
-        [64, b + 2.5, 0.5, 0.8 * velScale], [67, b + 3.0, 0.5, 0.84 * velScale], [72, b + 3.5, 0.5, 0.88 * velScale],
-      );
-    } else {
-      out.push(
-        [59, b + 0.5, 0.5, 0.8 * velScale], [64, b + 1.0, 0.5, 0.84 * velScale], [67, b + 1.5, 0.5, 0.88 * velScale],
-        [59, b + 2.5, 0.5, 0.8 * velScale], [62, b + 3.0, 0.5, 0.84 * velScale], [67, b + 3.5, 0.5, 0.88 * velScale],
-      );
-    }
-  };
-
-  const pushDrivingGlassBar = (
-    out: Array<[number, number, number, number]>,
-    bar: number,
-  ): void => {
-    const b = bar * 4;
-    const kind = bar % 4;
-    const pattern: number[] =
-      kind === 0
-        ? [60, 67, 69, 64, 60, 67, 69, 67]
-        : kind === 1
-          ? [62, 69, 71, 67, 62, 67, 71, 69]
-          : kind === 2
-            ? [64, 69, 72, 67, 64, 69, 72, 69]
-            : [59, 64, 67, 62, 59, 62, 67, 64];
-    for (let k = 0; k < 8; k++) {
-      out.push([pattern[k], b + k * 0.5, 0.5, k % 2 === 0 ? 0.86 : 0.78]);
-    }
-  };
-
-  // --- Track 1 Bass (52 bars = 208 beats) ---
-  const bassRaw: Array<[number, number, number, number]> = [];
-  // Mvt I: Bars 0-5 silent; Bars 6-7 gentle bass entrance (24..32)
-  bassRaw.push([45, 24, 2, 0.8], [52, 26, 2, 0.78], [40, 28, 2, 0.8], [43, 30, 2, 0.78]);
-
-  // Mvt II: Bars 8-15 Main Theme A (2 statements, 32..64)
-  for (let bar = 8; bar <= 15; bar++) {
-    const b = bar * 4;
-    const k = bar % 4;
-    if (k === 0) bassRaw.push([41, b, 2, 0.92], [48, b + 2, 2, 0.88]);
-    else if (k === 1) bassRaw.push([43, b, 2, 0.92], [50, b + 2, 2, 0.88]);
-    else if (k === 2) bassRaw.push([45, b, 2, 0.92], [52, b + 2, 2, 0.88]);
-    else bassRaw.push([40, b, 2, 0.92], [bar === 15 ? 47 : 43, b + 2, 2, 0.88]);
-  }
-
-  // Mvt III: Bars 16-23 Driving Counterpoint Build (64..96): F2-C3-E3 / G2-D3-E3 / A2-E3-C3 / E2-B2-E3
-  for (let bar = 16; bar <= 23; bar++) {
-    const b = bar * 4;
-    const k = bar % 4;
-    if (k === 0) bassRaw.push([41, b, 1.5, 0.95], [48, b + 1.5, 1.5, 0.9], [52, b + 3, 1, 0.88]);
-    else if (k === 1) bassRaw.push([43, b, 1.5, 0.95], [50, b + 1.5, 1.5, 0.9], [52, b + 3, 1, 0.88]);
-    else if (k === 2) bassRaw.push([45, b, 1.5, 0.95], [52, b + 1.5, 1.5, 0.9], [48, b + 3, 1, 0.88]);
-    else bassRaw.push([40, b, 1.5, 0.95], [47, b + 1.5, 1.5, 0.9], [52, b + 3, 1, 0.88]);
-  }
-
-  // Mvt IV: Bars 24-31 Soaring Chorus Climax B (96..128)
-  for (let bar = 24; bar <= 31; bar++) {
-    const b = bar * 4;
-    const k = bar % 4;
-    if (k === 0) bassRaw.push([41, b, 2, 0.98], [48, b + 2, 2, 0.94]);
-    else if (k === 1) bassRaw.push([43, b, 2, 0.98], [50, b + 2, 2, 0.94]);
-    else if (k === 2) bassRaw.push([45, b, 2, 0.98], [52, b + 2, 2, 0.94]);
-    else bassRaw.push([40, b, 2, 0.98], [bar === 31 ? 47 : 43, b + 2, 2, 0.94]);
-  }
-
-  // Mvt V: Bars 32-35 Quiet Interlude (128..144, deep sustained bowls) + Bars 36-43 Grand Swell (144..176)
-  bassRaw.push([41, 128, 4, 0.84], [43, 132, 4, 0.84], [45, 136, 4, 0.84], [40, 140, 4, 0.82]);
-  for (let bar = 36; bar <= 43; bar++) {
-    const b = bar * 4;
-    const k = bar % 4;
-    if (k === 0) bassRaw.push([41, b, 1.5, 0.98], [48, b + 1.5, 1.5, 0.94], [52, b + 3, 1, 0.9]);
-    else if (k === 1) bassRaw.push([43, b, 1.5, 0.98], [50, b + 1.5, 1.5, 0.94], [52, b + 3, 1, 0.9]);
-    else if (k === 2) bassRaw.push([45, b, 1.5, 0.98], [52, b + 1.5, 1.5, 0.94], [48, b + 3, 1, 0.9]);
-    else bassRaw.push([40, b, 1.5, 0.98], [47, b + 1.5, 1.5, 0.94], [52, b + 3, 1, 0.9]);
-  }
-
-  // Mvt VI: Bars 44-47 Grand Reprise (176..192) + Bars 48-51 Tender Coda (192..208)
-  for (let bar = 44; bar <= 49; bar++) {
-    const b = bar * 4;
-    const k = bar % 4;
-    const scale = bar >= 48 ? 0.85 : 0.94;
-    if (k === 0) bassRaw.push([41, b, 2, scale], [48, b + 2, 2, scale * 0.94]);
-    else if (k === 1) bassRaw.push([43, b, 2, scale], [50, b + 2, 2, scale * 0.94]);
-    else if (k === 2) bassRaw.push([45, b, 2, scale], [52, b + 2, 2, scale * 0.94]);
-    else bassRaw.push([40, b, 2, scale], [43, b + 2, 2, scale * 0.94]);
-  }
-  bassRaw.push([45, 200, 4, 0.84], [40, 204, 3.5, 0.8]);
-
-  // --- Track 2 Glass (52 bars = 208 beats) ---
-  const glassRaw: Array<[number, number, number, number]> = [];
-  // Mvt I: Bars 0-3 silent; Bars 4-7 soft glass fifths (16..32)
-  glassRaw.push(
-    [60, 16.5, 1.0, 0.7], [67, 18.5, 1.0, 0.72],
-    [62, 20.5, 1.0, 0.7], [69, 22.5, 1.0, 0.72],
-    [64, 24.5, 1.0, 0.72], [69, 26.5, 1.0, 0.74],
-    [59, 28.5, 1.0, 0.7], [67, 30.5, 1.0, 0.72],
-  );
-  // Mvt II: Bars 8-15 Main Theme A (32..64)
-  for (let bar = 8; bar <= 15; bar++) {
-    pushGlassEighthsBar(glassRaw, bar, 0.96);
-  }
-  // Mvt III: Bars 16-23 Driving 8th-note suspended fifths (64..96)
-  for (let bar = 16; bar <= 23; bar++) {
-    pushDrivingGlassBar(glassRaw, bar);
-  }
-  // Mvt IV: Bars 24-31 Chorus Climax B (96..128)
-  for (let bar = 24; bar <= 31; bar++) {
-    pushDrivingGlassBar(glassRaw, bar);
-  }
-  // Mvt V: Bars 32-35 Quiet Reflective Interlude (128..144)
-  glassRaw.push(
-    [60, 128.5, 1.5, 0.7], [67, 130.5, 1.5, 0.72],
-    [62, 132.5, 1.5, 0.7], [69, 134.5, 1.5, 0.72],
-    [64, 136.5, 1.5, 0.72], [69, 138.5, 1.5, 0.74],
-    [59, 140.5, 1.5, 0.7], [67, 142.5, 1.5, 0.72],
-  );
-  // Mvt V cont: Bars 36-43 Second Grand Swell (144..176)
-  for (let bar = 36; bar <= 43; bar++) {
-    pushDrivingGlassBar(glassRaw, bar);
-  }
-  // Mvt VI: Bars 44-47 Grand Reprise (176..192) + Bars 48-51 Coda (192..208)
-  for (let bar = 44; bar <= 47; bar++) {
-    pushGlassEighthsBar(glassRaw, bar, 0.94);
-  }
-  glassRaw.push(
-    [60, 192.5, 1.0, 0.76], [67, 194.5, 1.0, 0.74],
-    [62, 196.5, 1.0, 0.74], [69, 198.5, 1.0, 0.72],
-    [64, 200.5, 1.5, 0.7], [69, 202.5, 1.5, 0.68],
-    [64, 204.5, 2.5, 0.66],
-  );
-
-  // --- Track 3 Lead Melody (52 bars = 208 beats) ---
-  const pushIntroMotif = (out: Array<[number, number, number, number]>, startBar: number, vel: number): void => {
-    const o = startBar * 4;
-    out.push(
-      [76, o + 0, 0.5, vel], [74, o + 0.5, 0.5, vel * 0.94], [76, o + 1, 0.5, vel], [81, o + 1.5, 1, vel * 1.06], [76, o + 2.5, 0.5, vel], [74, o + 3, 0.5, vel * 0.94], [76, o + 3.5, 0.5, vel],
-      [74, o + 4, 1, vel], [76, o + 5, 0.5, vel], [81, o + 5.5, 1, vel * 1.06], [76, o + 6.5, 0.5, vel], [74, o + 7, 1, vel],
-      [74, o + 8, 0.5, vel], [72, o + 8.5, 0.5, vel * 0.94], [74, o + 9, 0.5, vel], [79, o + 9.5, 1, vel * 1.04], [74, o + 10.5, 0.5, vel], [72, o + 11, 0.5, vel * 0.94], [74, o + 11.5, 0.5, vel],
-      [72, o + 12, 1, vel], [74, o + 13, 0.5, vel], [79, o + 13.5, 1, vel * 1.04], [74, o + 14.5, 0.5, vel], [72, o + 15, 1, vel],
-    );
-  };
-
-  const pushThemeA = (out: Array<[number, number, number, number]>, startBar: number): void => {
-    const o = startBar * 4;
-    out.push(
-      [76, o + 0, 0.5, 0.96], [74, o + 0.5, 0.5, 0.9], [76, o + 1, 0.5, 0.94], [81, o + 1.5, 1, 1.02], [76, o + 2.5, 0.5, 0.94], [74, o + 3, 0.5, 0.9], [76, o + 3.5, 0.5, 0.94],
-      [74, o + 4, 0.5, 0.95], [72, o + 4.5, 0.5, 0.9], [74, o + 5, 0.5, 0.94], [79, o + 5.5, 1, 1.0], [74, o + 6.5, 0.5, 0.94], [72, o + 7, 0.5, 0.9], [71, o + 7.5, 0.5, 0.9],
-      [69, o + 8, 1, 0.96], [71, o + 9, 0.5, 0.92], [76, o + 9.5, 1, 1.0], [71, o + 10.5, 0.5, 0.92], [69, o + 11, 1, 0.94],
-      [76, o + 12, 0.5, 0.96], [74, o + 12.5, 0.5, 0.9], [76, o + 13, 0.5, 0.94], [81, o + 13.5, 1, 1.02], [76, o + 14.5, 0.5, 0.94], [74, o + 15, 1, 0.94],
-      [76, o + 16, 0.5, 0.96], [74, o + 16.5, 0.5, 0.9], [76, o + 17, 0.5, 0.94], [81, o + 17.5, 1, 1.02], [76, o + 18.5, 0.5, 0.94], [74, o + 19, 0.5, 0.9], [76, o + 19.5, 0.5, 0.94],
-      [74, o + 20, 0.5, 0.95], [76, o + 20.5, 0.5, 0.94], [79, o + 21, 1, 1.0], [76, o + 22, 0.5, 0.94], [74, o + 22.5, 0.5, 0.9], [72, o + 23, 1, 0.94],
-      [74, o + 24, 0.5, 0.95], [76, o + 24.5, 0.5, 0.94], [81, o + 25, 1, 1.02], [79, o + 26, 0.5, 0.98], [76, o + 26.5, 0.5, 0.94], [74, o + 27, 1, 0.94],
-      [76, o + 28, 0.5, 0.96], [74, o + 28.5, 0.5, 0.92], [72, o + 29, 1, 0.95], [71, o + 30, 1, 0.92], [69, o + 31, 1, 0.94],
-    );
-  };
-
-  const pushChorusClimaxB = (out: Array<[number, number, number, number]>, startBar: number): void => {
-    const o = startBar * 4;
-    out.push(
-      [76, o + 0, 0.5, 1.0], [74, o + 0.5, 0.5, 0.94], [76, o + 1, 0.5, 0.98], [81, o + 1.5, 1, 1.04], [76, o + 2.5, 0.5, 0.96], [74, o + 3, 0.5, 0.92], [76, o + 3.5, 0.5, 0.96],
-      [76, o + 4, 0.5, 1.0], [74, o + 4.5, 0.5, 0.94], [76, o + 5, 0.5, 0.98], [79, o + 5.5, 1, 1.02], [76, o + 6.5, 0.5, 0.96], [74, o + 7, 0.5, 0.92], [76, o + 7.5, 0.5, 0.96],
-      [74, o + 8, 0.5, 0.98], [72, o + 8.5, 0.5, 0.94], [74, o + 9, 0.5, 0.98], [83, o + 9.5, 1, 1.06], [81, o + 10.5, 0.5, 1.0], [79, o + 11, 1, 1.0],
-      [76, o + 12, 0.5, 0.98], [74, o + 12.5, 0.5, 0.94], [76, o + 13, 0.5, 0.98], [79, o + 13.5, 1, 1.02], [76, o + 14.5, 0.5, 0.96], [74, o + 15, 1, 0.94],
-      [76, o + 16, 0.5, 1.0], [74, o + 16.5, 0.5, 0.96], [69, o + 17, 0.5, 0.94], [72, o + 17.5, 0.5, 0.98], [84, o + 18, 0.5, 1.08], [83, o + 18.5, 0.5, 1.04], [79, o + 19, 1, 1.0],
-      [76, o + 20, 0.5, 0.98], [74, o + 20.5, 0.5, 0.94], [76, o + 21, 0.5, 0.98], [79, o + 21.5, 1, 1.02], [76, o + 22.5, 0.5, 0.96], [74, o + 23, 1, 0.94],
-      [74, o + 24, 0.5, 0.98], [76, o + 24.5, 0.5, 0.96], [81, o + 25, 1, 1.04], [79, o + 26, 0.5, 1.0], [76, o + 26.5, 0.5, 0.96], [74, o + 27, 1, 0.94],
-      [76, o + 28, 0.5, 0.96], [74, o + 28.5, 0.5, 0.92], [72, o + 29, 1, 0.95], [71, o + 30, 1, 0.92], [69, o + 31, 1, 0.94],
-    );
-  };
-
-  const leadRaw: Array<[number, number, number, number]> = [];
-  // Mvt I: Bars 0-3 + Bars 4-7 (0..32)
-  pushIntroMotif(leadRaw, 0, 0.85);
-  pushIntroMotif(leadRaw, 4, 0.92);
-  // Mvt II: Bars 8-15 Main Theme A (32..64)
-  pushThemeA(leadRaw, 8);
-  // Mvt III: Bars 16-23 Driving Counterpoint Build (64..96)
-  pushThemeA(leadRaw, 16);
-  // Mvt IV: Bars 24-31 Soaring Chorus Climax B (96..128)
-  pushChorusClimaxB(leadRaw, 24);
-  // Mvt V: Bars 32-35 Quiet Reflective Interlude (128..144)
-  leadRaw.push(
-    [69, 128, 1.5, 0.82], [76, 129.5, 1.5, 0.86], [74, 131, 1, 0.82],
-    [72, 132, 1.5, 0.84], [71, 133.5, 1.5, 0.82], [69, 135, 1, 0.8],
-    [76, 136, 1.5, 0.86], [81, 137.5, 1.5, 0.9], [79, 139, 1, 0.86],
-    [76, 140, 1.5, 0.84], [74, 141.5, 1.5, 0.82], [72, 143, 1, 0.8],
-  );
-  // Mvt V cont: Bars 36-43 Second Grand High-Octave Climax Swell (144..176)
-  pushChorusClimaxB(leadRaw, 36);
-  // Mvt VI: Bars 44-47 Grand Reprise (176..192)
-  leadRaw.push(
-    [76, 176, 0.5, 0.96], [74, 176.5, 0.5, 0.9], [76, 177, 0.5, 0.94], [81, 177.5, 1, 1.02], [76, 178.5, 0.5, 0.94], [74, 179, 0.5, 0.9], [76, 179.5, 0.5, 0.94],
-    [74, 180, 0.5, 0.95], [72, 180.5, 0.5, 0.9], [74, 181, 0.5, 0.94], [79, 181.5, 1, 1.0], [74, 182.5, 0.5, 0.94], [72, 183, 0.5, 0.9], [71, 183.5, 0.5, 0.9],
-    [69, 184, 1, 0.96], [71, 185, 0.5, 0.92], [76, 185.5, 1, 1.0], [71, 186.5, 0.5, 0.92], [69, 187, 1, 0.94],
-    [76, 188, 0.5, 0.96], [74, 188.5, 0.5, 0.9], [76, 189, 0.5, 0.94], [81, 189.5, 1, 1.02], [76, 190.5, 0.5, 0.94], [74, 191, 1, 0.94],
-  );
-  // Mvt VI cont: Bars 48-51 Tender Descending Winter Coda (192..208)
-  leadRaw.push(
-    [76, 192, 0.5, 0.9], [74, 192.5, 0.5, 0.86], [76, 193, 0.5, 0.88], [74, 193.5, 0.5, 0.84], [72, 194, 1, 0.88], [69, 195, 1, 0.86],
-    [72, 196, 1, 0.86], [69, 197, 1, 0.84], [67, 198, 1, 0.82], [64, 199, 1, 0.8],
-    [62, 200, 1, 0.8], [64, 201, 1, 0.82], [69, 202, 2, 0.86],
-    [72, 204, 1, 0.84], [71, 205, 1, 0.82], [69, 206, 2, 0.86],
+  const leftPrisms = buildPrismsBehindCrystals(
+    'law-lp',
+    harm.mirror,
+    harm.crystals,
+    [1, 4, 6],
+    82,
+    { shape: ['equilateral', 'diamond', 'equilateral'], size: 58, angleOffset: -0.6 },
   );
 
   return {
     id: 'song-lawrence',
     name: 'Merry Christmas, Mr. Lawrence',
-    description: 'Ryuichi Sakamoto’s complete 52-bar concert work (~2m10s) sculpted as a six-pointed winter snowflake and Aurora crown.',
+    description: 'Verbatim D♭ major / B♭ minor 7-part Playing the Piano concert arc (~4:52) across four winter wings.',
     category: 'song',
     visualTheme: 'winter',
     settings: {
       ...BASE_SONG_SETTINGS,
       scale: 'pentatonic',
-      rootMidi: 60,
+      rootMidi: 61,
       reverbMix: 0.56,
     },
     elements: [
       bass.emitter,
-      glass.emitter,
+      mid.emitter,
+      harm.emitter,
       lead.emitter,
       bass.mirror,
-      glass.mirror,
+      mid.mirror,
+      harm.mirror,
       lead.mirror,
-      ...outerCurved,
       ...bass.crystals,
-      ...glass.crystals,
+      ...mid.crystals,
+      ...harm.crystals,
       ...lead.crystals,
-      ...prisms,
+      ...rightPrisms,
+      ...leftPrisms,
     ],
     score: {
       title: 'Merry Christmas, Mr. Lawrence',
       composer: 'Ryuichi Sakamoto',
-      bpm: 96,
-      loopBeats: 208,
+      bpm: LAWRENCE_SCORE_DATA.bpm,
+      loopBeats: LAWRENCE_SCORE_DATA.loopBeats,
       tracks: [
         {
           emitterId: bass.emitter.id,
           relayMirrorId: bass.mirror.id,
-          gapBeats: 0.14,
-          notes: mapNotes(bass.crystalMap, bassRaw),
+          gapBeats: 0.12,
+          notes: mapNotes(bass.crystalMap, bassData.notes as RawScoreNote[]),
         },
         {
-          emitterId: glass.emitter.id,
-          relayMirrorId: glass.mirror.id,
+          emitterId: mid.emitter.id,
+          relayMirrorId: mid.mirror.id,
           gapBeats: 0.1,
-          notes: mapNotes(glass.crystalMap, glassRaw),
+          notes: mapNotes(mid.crystalMap, midData.notes as RawScoreNote[]),
+        },
+        {
+          emitterId: harm.emitter.id,
+          relayMirrorId: harm.mirror.id,
+          gapBeats: 0.1,
+          notes: mapNotes(harm.crystalMap, harmData.notes as RawScoreNote[]),
         },
         {
           emitterId: lead.emitter.id,
           relayMirrorId: lead.mirror.id,
           gapBeats: 0.1,
-          notes: mapNotes(lead.crystalMap, leadRaw),
+          notes: mapNotes(lead.crystalMap, leadData.notes as RawScoreNote[]),
         },
       ],
     },
@@ -1462,279 +1285,203 @@ function createLawrencePreset(): SceneState {
 }
 
 // ---------------------------------------------------------------------------
-// 7. Call of Silence — Hiroyuki Sawano (bpm: 74, loopBeats: 128 = 32 bars, ~1m44s)
-//    "Dual Rising Wings of Freedom"
+// 7. Call of Silence — Verbatim F# Minor / D Major (66 BPM, 138 beats, ~2:05)
+//    "Four-Quadrant Dual Rising Wings of Freedom"
 // ---------------------------------------------------------------------------
 function createCallOfSilencePreset(): SceneState {
-  const bass = buildRelayTrack({
-    idPrefix: 'sil-b',
-    emitterId: 'sil-emit-bass',
-    emitterLabel: 'Sun-Horizon Emitter',
-    mirrorId: 'sil-mir-bass',
-    mirrorLabel: 'Sun-Core Gimbal Mirror',
-    emitterPos: { x: 140, y: 485 },
-    mirrorPos: { x: 600, y: 485 },
-    mirrorLength: 72,
-    spectrum: 'warm',
-    wavelength: 616,
-    intensity: 1.14,
-    timbre: 'bowl',
-    crystalRadius: 19,
-    midis: [40, 41, 43, 45, 47, 48, 50],
-    placeCrystal: (_i, t) => ({
-      x: 340 + t * 520,
-      y: 618 - Math.sin(t * Math.PI) * 24,
-    }),
-  });
+  const [leadData, harmData, midData, bassData] = [
+    SILENCE_SCORE_DATA.tracks[0],
+    SILENCE_SCORE_DATA.tracks[1],
+    SILENCE_SCORE_DATA.tracks[2],
+    SILENCE_SCORE_DATA.tracks[3],
+  ];
 
-  const leftWing = buildRelayTrack({
-    idPrefix: 'sil-g',
-    emitterId: 'sil-emit-wing-l',
-    emitterLabel: 'Left Feather Emitter',
-    mirrorId: 'sil-mir-wing-l',
-    mirrorLabel: 'Left Wing Gimbal Mirror',
-    emitterPos: { x: 520, y: 415 },
-    mirrorPos: { x: 445, y: 360 },
-    mirrorLength: 68,
-    spectrum: 'warm',
-    wavelength: 575,
-    intensity: 1.08,
-    timbre: 'glass',
-    crystalRadius: 18,
-    midis: [52, 53, 55, 57, 59, 60, 62, 64, 67],
-    placeCrystal: (_i, t) => {
-      // Ascending Left Feather Wing x=115..420, y=445 -> 155
-      const angle = 2.89 + t * 1.62; // wraps past PI to -1.77
-      const r = 330 - t * 120;
-      return {
-        x: Math.max(115, 445 + r * Math.cos(angle)),
-        y: Math.min(445, Math.max(155, 360 + r * Math.sin(angle))),
-      };
-    },
-  });
-
-  const rightWing = buildRelayTrack({
+  const lead = buildRelayTrack({
     idPrefix: 'sil-v',
-    emitterId: 'sil-emit-wing-r',
+    emitterId: 'sil-emit-lead',
     emitterLabel: 'Right Vocal Wing Emitter',
-    mirrorId: 'sil-mir-wing-r',
-    mirrorLabel: 'Right Wing Gimbal Mirror',
-    emitterPos: { x: 680, y: 415 },
-    mirrorPos: { x: 755, y: 360 },
+    mirrorId: 'sil-mir-lead',
+    mirrorLabel: 'Right Vocal Gimbal NE',
+    emitterPos: { x: 605, y: 398 },
+    mirrorPos: { x: 660, y: 358 },
     mirrorLength: 72,
     spectrum: 'white',
     wavelength: 550,
     intensity: 1.2,
     timbre: 'celesta',
-    crystalRadius: 17,
-    midis: [64, 65, 67, 69, 71, 72, 74, 76, 79, 81, 83],
+    crystalRadius: 14,
+    midis: leadData.midis,
     placeCrystal: (_i, t) => {
-      // Ascending Right Vocal Wing x=780..1085, y=445 -> 150
-      const angle = 0.25 - t * 1.68;
-      const r = 335 - t * 120;
+      const theta = -1.52 + t * 1.50; // -1.52 .. -0.02 (Right Vocal Wing)
+      const r = 242 + t * 165;
       return {
-        x: Math.min(1085, 755 + r * Math.cos(angle)),
-        y: Math.min(445, Math.max(150, 360 + r * Math.sin(angle))),
+        x: 660 + r * Math.cos(theta),
+        y: 358 + r * Math.sin(theta),
       };
     },
   });
 
-  // 3 left-edge crimson/gold prisms behind left wing + 3 right-edge prisms behind right wing + 1 outer curved reflector
-  const leftPrisms = buildPrismsBehindCrystals(
-    'sil-lp',
-    leftWing.mirror,
-    leftWing.crystals,
-    [1, 4, 7],
-    86,
-    { shape: ['equilateral', 'diamond', 'equilateral'], size: 62, angleOffset: 0.38 },
-  );
+  const harm = buildRelayTrack({
+    idPrefix: 'sil-h',
+    emitterId: 'sil-emit-harm',
+    emitterLabel: 'Left Feather Emitter',
+    mirrorId: 'sil-mir-harm',
+    mirrorLabel: 'Left Wing Gimbal NW',
+    emitterPos: { x: 595, y: 398 },
+    mirrorPos: { x: 540, y: 358 },
+    mirrorLength: 72,
+    spectrum: 'cool',
+    wavelength: 490,
+    intensity: 1.08,
+    timbre: 'glass',
+    crystalRadius: 14,
+    midis: harmData.midis,
+    placeCrystal: (_i, t) => {
+      const theta = -3.12 + t * 1.50; // -3.12 .. -1.62 (Left Feather Wing)
+      const r = 407 - t * 165;
+      return {
+        x: 540 + r * Math.cos(theta),
+        y: 358 + r * Math.sin(theta),
+      };
+    },
+  });
+
+  const mid = buildRelayTrack({
+    idPrefix: 'sil-m',
+    emitterId: 'sil-emit-mid',
+    emitterLabel: 'Ember Arpeggio Emitter',
+    mirrorId: 'sil-mir-mid',
+    mirrorLabel: 'Ember Gimbal SW',
+    emitterPos: { x: 595, y: 405 },
+    mirrorPos: { x: 540, y: 430 },
+    mirrorLength: 68,
+    spectrum: 'warm',
+    wavelength: 580,
+    intensity: 1.06,
+    timbre: 'glass',
+    crystalRadius: 14,
+    midis: midData.midis,
+    placeCrystal: (_i, t) => {
+      const theta = 1.64 + t * 1.44; // +1.64 .. +3.08 (Bottom-Left)
+      const r = 204 + t * 145;
+      return {
+        x: 540 + r * Math.cos(theta),
+        y: 430 + r * Math.sin(theta),
+      };
+    },
+  });
+
+  const bass = buildRelayTrack({
+    idPrefix: 'sil-b',
+    emitterId: 'sil-emit-bass',
+    emitterLabel: 'Sun-Horizon Emitter',
+    mirrorId: 'sil-mir-bass',
+    mirrorLabel: 'Sun-Core Gimbal SE',
+    emitterPos: { x: 605, y: 405 },
+    mirrorPos: { x: 660, y: 430 },
+    mirrorLength: 68,
+    spectrum: 'warm',
+    wavelength: 616,
+    intensity: 1.14,
+    timbre: 'bowl',
+    crystalRadius: 14,
+    midis: bassData.midis,
+    placeCrystal: (_i, t) => {
+      const theta = 0.06 + t * 1.44; // +0.06 .. +1.50 (Bottom-Right)
+      const r = 349 - t * 145;
+      return {
+        x: 660 + r * Math.cos(theta),
+        y: 430 + r * Math.sin(theta),
+      };
+    },
+  });
+
+  // 6 outer sunset prisms behind both upper wings (tilted upward away from lower wings) + 1 outer curved wing reflector
   const rightPrisms = buildPrismsBehindCrystals(
     'sil-rp',
-    rightWing.mirror,
-    rightWing.crystals,
-    [1, 5, 9],
-    86,
-    { shape: ['diamond', 'equilateral', 'diamond'], size: 62, angleOffset: 0.38 },
+    lead.mirror,
+    lead.crystals,
+    [2, 7, 11],
+    76,
+    { shape: ['diamond', 'equilateral', 'diamond'], size: 58, angleOffset: -0.6 },
+  );
+  const leftPrisms = buildPrismsBehindCrystals(
+    'sil-lp',
+    harm.mirror,
+    harm.crystals,
+    [2, 6, 11],
+    76,
+    { shape: ['equilateral', 'diamond', 'equilateral'], size: 58, angleOffset: 0.6 },
   );
   const outerCurved = buildOuterCurvedReflector(
     'sil-decor-arc',
     'Horizon Ember Arc',
-    1135,
-    375,
+    1140,
+    435,
     0,
-    165,
-    0.76,
+    155,
+    0.72,
     false,
   );
-
-  // --- Track 1 Bass (32 bars = 128 beats) ---
-  const bassRaw: Array<[number, number, number, number]> = [
-    // Bars 0-3 Intro swell
-    [45, 0, 4, 0.78], [40, 4, 4, 0.76], [41, 8, 4, 0.78], [43, 12, 4, 0.78],
-    // Bars 4-11 Verse 1
-    [45, 16, 2, 0.9], [48, 18, 2, 0.86], [43, 20, 2, 0.9], [47, 22, 2, 0.86],
-    [41, 24, 2, 0.9], [48, 26, 2, 0.86], [48, 28, 2, 0.9], [43, 30, 2, 0.86],
-    [45, 32, 2, 0.92], [48, 34, 2, 0.88], [43, 36, 2, 0.92], [47, 38, 2, 0.88],
-    [41, 40, 2, 0.92], [48, 42, 2, 0.88], [48, 44, 2, 0.92], [43, 46, 2, 0.88],
-    // Bars 12-19 Chorus 1
-    [41, 48, 2, 0.96], [48, 50, 2, 0.92], [43, 52, 2, 0.96], [50, 54, 2, 0.92],
-    [45, 56, 2, 0.96], [40, 58, 2, 0.92], [48, 60, 2, 0.96], [43, 62, 2, 0.92],
-    [41, 64, 2, 0.98], [48, 66, 2, 0.94], [43, 68, 2, 0.98], [50, 70, 2, 0.94],
-    [45, 72, 2, 0.98], [40, 74, 2, 0.94], [45, 76, 4, 0.96],
-    // Bars 20-27 Epic Climax Chorus 2
-    [41, 80, 2, 1.0], [48, 82, 1, 0.95], [41, 83, 1, 0.94],
-    [43, 84, 2, 1.0], [50, 86, 1, 0.95], [43, 87, 1, 0.94],
-    [45, 88, 2, 1.0], [40, 90, 1, 0.95], [45, 91, 1, 0.94],
-    [43, 92, 2, 1.0], [47, 94, 1, 0.95], [43, 95, 1, 0.94],
-    [41, 96, 2, 1.02], [48, 98, 1, 0.96], [41, 99, 1, 0.95],
-    [43, 100, 2, 1.02], [50, 102, 1, 0.96], [43, 103, 1, 0.95],
-    [45, 104, 2, 1.0], [48, 106, 2, 0.96],
-    [40, 108, 2, 0.98], [47, 110, 2, 0.94],
-    // Bars 28-31 Quiet Outro
-    [45, 112, 4, 0.84], [43, 116, 4, 0.82], [41, 120, 4, 0.8], [45, 124, 3.5, 0.78],
-  ];
-
-  // --- Track 2 Left Wing Glass (32 bars = 128 beats) ---
-  const wingRaw: Array<[number, number, number, number]> = [];
-  const pushQuarterArp = (bar: number, notes: [number, number, number, number], vel: number): void => {
-    const b = bar * 4;
-    for (let i = 0; i < 4; i++) wingRaw.push([notes[i], b + i, 1, vel]);
-  };
-  const pushEighthArp = (bar: number, notes: [number, number, number, number], vel: number): void => {
-    const b = bar * 4;
-    const seq = [notes[0], notes[1], notes[2], notes[3], notes[0], notes[2], notes[3], notes[1]];
-    for (let i = 0; i < 8; i++) wingRaw.push([seq[i], b + i * 0.5, 0.5, i % 2 === 0 ? vel : vel * 0.92]);
-  };
-
-  // Bars 0-3 Intro: Am -> Em -> F -> G
-  pushQuarterArp(0, [57, 60, 64, 60], 0.74);
-  pushQuarterArp(1, [52, 59, 64, 59], 0.74);
-  pushQuarterArp(2, [53, 57, 60, 64], 0.76);
-  pushQuarterArp(3, [55, 59, 62, 67], 0.76);
-
-  // Bars 4-11 Verse 1: Am -> G -> F -> C/G (x2)
-  for (let rep = 0; rep < 2; rep++) {
-    const base = 4 + rep * 4;
-    pushQuarterArp(base, [57, 60, 64, 60], 0.82);
-    pushQuarterArp(base + 1, [55, 59, 62, 67], 0.82);
-    pushQuarterArp(base + 2, [53, 57, 60, 64], 0.82);
-    pushQuarterArp(base + 3, [60, 64, 67, 59], 0.82);
-  }
-
-  // Bars 12-19 Chorus 1: F -> G -> Am -> C/G -> F -> G -> Am
-  pushQuarterArp(12, [53, 57, 60, 64], 0.88);
-  pushQuarterArp(13, [55, 59, 62, 67], 0.88);
-  pushQuarterArp(14, [57, 60, 64, 67], 0.9);
-  pushQuarterArp(15, [60, 64, 67, 62], 0.88);
-  pushQuarterArp(16, [53, 57, 60, 64], 0.9);
-  pushQuarterArp(17, [55, 59, 62, 67], 0.9);
-  pushQuarterArp(18, [57, 60, 64, 67], 0.9);
-  pushQuarterArp(19, [57, 60, 64, 60], 0.86);
-
-  // Bars 20-27 Epic Climax Chorus 2: driving 8th-note left-wing glass arpeggios
-  pushEighthArp(20, [53, 57, 60, 64], 0.92);
-  pushEighthArp(21, [55, 59, 62, 67], 0.92);
-  pushEighthArp(22, [57, 60, 64, 67], 0.94);
-  pushEighthArp(23, [55, 59, 62, 67], 0.94);
-  pushEighthArp(24, [53, 57, 60, 64], 0.96);
-  pushEighthArp(25, [55, 59, 62, 67], 0.96);
-  pushEighthArp(26, [57, 60, 64, 67], 0.94);
-  pushEighthArp(27, [52, 59, 64, 67], 0.9);
-
-  // Bars 28-31 Quiet Outro
-  pushQuarterArp(28, [57, 60, 64, 60], 0.78);
-  pushQuarterArp(29, [55, 59, 62, 59], 0.76);
-  pushQuarterArp(30, [53, 57, 60, 57], 0.74);
-  pushQuarterArp(31, [57, 60, 64, 60], 0.72);
-
-  // --- Track 3 Right Vocal Wing (32 bars = 128 beats) ---
-  const vocalRaw: Array<[number, number, number, number]> = [
-    // Bars 2-3 Intro echoes
-    [64, 8, 2, 0.78], [65, 10, 2, 0.78], [67, 12, 4, 0.8],
-    // Bars 4-7 Verse 1a
-    [69, 16, 1, 0.92], [72, 17, 1, 0.94], [76, 18, 1, 0.98], [74, 19, 1, 0.95],
-    [71, 20, 0.5, 0.9], [72, 20.5, 0.5, 0.92], [74, 21, 1.5, 0.96], [79, 22.5, 1, 1.0], [71, 23.5, 0.5, 0.9],
-    [69, 24, 1, 0.92], [71, 25, 1, 0.92], [69, 26, 0.5, 0.9], [74, 26.5, 1, 0.96], [69, 27.5, 0.5, 0.9],
-    [72, 28, 3.5, 0.96],
-    // Bars 8-11 Verse 1b
-    [69, 32, 1, 0.92], [72, 33, 1, 0.94], [76, 34, 1, 0.98], [74, 35, 1, 0.95],
-    [71, 36, 0.5, 0.9], [72, 36.5, 0.5, 0.92], [74, 37, 1, 0.96], [72, 38, 0.5, 0.92], [79, 38.5, 1, 1.0], [74, 39.5, 0.5, 0.92],
-    [72, 40, 1, 0.94], [71, 41, 1, 0.92], [69, 42, 0.5, 0.9], [74, 42.5, 1, 0.96], [69, 43.5, 0.5, 0.9],
-    [72, 44, 3.5, 0.96],
-    // Bars 12-19 Chorus 1
-    [69, 48, 0.5, 0.96], [76, 48.5, 1.5, 1.02], [76, 50, 1, 1.0], [74, 51, 1, 0.96],
-    [72, 52, 1, 0.95], [71, 53, 1, 0.94], [69, 54, 1, 0.94], [72, 55, 1, 0.96],
-    [69, 56, 0.5, 0.96], [76, 56.5, 1.5, 1.02], [76, 58, 1, 1.0], [79, 59, 1, 1.04],
-    [76, 60, 1.5, 1.0], [74, 61.5, 1, 0.96], [72, 62.5, 1.5, 0.96],
-    [69, 64, 0.5, 0.96], [76, 64.5, 1.5, 1.02], [76, 66, 1, 1.0], [79, 67, 1, 1.04],
-    [81, 68, 1.5, 1.08], [79, 69.5, 1, 1.02], [76, 70.5, 1.5, 1.0],
-    [74, 72, 1, 0.96], [76, 73, 1, 0.98], [72, 74, 1, 0.95], [71, 75, 1, 0.92],
-    [69, 76, 3.5, 0.98],
-    // Bars 20-27 Epic Climax Chorus 2
-    [69, 80, 0.5, 0.98], [76, 80.5, 1.5, 1.04], [81, 82, 1, 1.08], [79, 83, 1, 1.04],
-    [76, 84, 1.5, 1.02], [74, 85.5, 1, 0.98], [76, 86.5, 1.5, 1.0],
-    [69, 88, 1, 0.98], [76, 89, 1, 1.02], [79, 90, 1, 1.04], [81, 91, 1, 1.08],
-    [83, 92, 1.5, 1.1], [81, 93.5, 1, 1.06], [79, 94.5, 1.5, 1.04],
-    [76, 96, 1.5, 1.02], [74, 97.5, 1, 0.98], [76, 98.5, 1.5, 1.0],
-    [69, 100, 1, 0.98], [76, 101, 1, 1.02], [79, 102, 1, 1.04], [81, 103, 1, 1.08],
-    [83, 104, 1.5, 1.1], [81, 105.5, 1, 1.06], [79, 106.5, 1, 1.02], [76, 107.5, 0.5, 0.98],
-    [74, 108, 1, 0.96], [72, 109, 1, 0.94], [71, 110, 1, 0.92], [69, 111, 1, 0.94],
-    // Bars 28-31 Quiet Outro
-    [69, 112, 1, 0.88], [72, 113, 1, 0.88], [76, 114, 1, 0.9], [74, 115, 1, 0.88],
-    [71, 116, 1, 0.86], [72, 117, 1, 0.86], [74, 118, 1, 0.88], [72, 119, 1, 0.86],
-    [69, 120, 1.5, 0.86], [71, 121.5, 1.5, 0.84], [69, 123, 1, 0.82],
-    [69, 124, 3.5, 0.84],
-  ];
 
   return {
     id: 'song-silence',
     name: 'Call of Silence',
-    description: 'Hiroyuki Sawano’s soaring anthem sculpted as twin ascending crimson-and-white optical wings.',
+    description: 'Verbatim F# minor / D major 42-stanza Hiroyuki Sawano transcription (~2:05) across dual rising wings.',
     category: 'song',
     visualTheme: 'ember',
     settings: {
       ...BASE_SONG_SETTINGS,
       scale: 'harmonic',
-      rootMidi: 57,
+      rootMidi: 54,
       reverbMix: 0.6,
     },
     elements: [
       bass.emitter,
-      leftWing.emitter,
-      rightWing.emitter,
+      mid.emitter,
+      harm.emitter,
+      lead.emitter,
       bass.mirror,
-      leftWing.mirror,
-      rightWing.mirror,
+      mid.mirror,
+      harm.mirror,
+      lead.mirror,
       outerCurved,
       ...bass.crystals,
-      ...leftWing.crystals,
-      ...rightWing.crystals,
-      ...leftPrisms,
+      ...mid.crystals,
+      ...harm.crystals,
+      ...lead.crystals,
       ...rightPrisms,
+      ...leftPrisms,
     ],
     score: {
       title: 'Call of Silence',
       composer: 'Hiroyuki Sawano',
-      bpm: 74,
-      loopBeats: 128,
+      bpm: SILENCE_SCORE_DATA.bpm,
+      loopBeats: SILENCE_SCORE_DATA.loopBeats,
       tracks: [
         {
           emitterId: bass.emitter.id,
           relayMirrorId: bass.mirror.id,
-          gapBeats: 0.14,
-          notes: mapNotes(bass.crystalMap, bassRaw),
+          gapBeats: 0.12,
+          notes: mapNotes(bass.crystalMap, bassData.notes as RawScoreNote[]),
         },
         {
-          emitterId: leftWing.emitter.id,
-          relayMirrorId: leftWing.mirror.id,
+          emitterId: mid.emitter.id,
+          relayMirrorId: mid.mirror.id,
           gapBeats: 0.1,
-          notes: mapNotes(leftWing.crystalMap, wingRaw),
+          notes: mapNotes(mid.crystalMap, midData.notes as RawScoreNote[]),
         },
         {
-          emitterId: rightWing.emitter.id,
-          relayMirrorId: rightWing.mirror.id,
+          emitterId: harm.emitter.id,
+          relayMirrorId: harm.mirror.id,
           gapBeats: 0.1,
-          notes: mapNotes(rightWing.crystalMap, vocalRaw),
+          notes: mapNotes(harm.crystalMap, harmData.notes as RawScoreNote[]),
+        },
+        {
+          emitterId: lead.emitter.id,
+          relayMirrorId: lead.mirror.id,
+          gapBeats: 0.1,
+          notes: mapNotes(lead.crystalMap, leadData.notes as RawScoreNote[]),
         },
       ],
     },
