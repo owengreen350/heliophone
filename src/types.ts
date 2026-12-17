@@ -10,7 +10,8 @@ export type VisualTheme =
   | 'clockwork'
   | 'moonlight'
   | 'salon'
-  | 'winter';
+  | 'winter'
+  | 'ember';
 export type ElementKind =
   | 'emitter' | 'prism' | 'mirror' | 'curved-mirror'
   | 'lens' | 'splitter' | 'chopper' | 'crystal';
@@ -33,6 +34,7 @@ export interface EmitterElement extends BaseElement {
   rayCount: number;
   beamWidth: number;
   pulseHz: number;
+  coherence?: number;
 }
 export interface PrismElement extends BaseElement {
   kind: 'prism';
@@ -134,6 +136,7 @@ export interface RaySegment {
 export interface CrystalIllumination {
   crystalId: string;
   energy: number;
+  resonantEnergy?: number;
   dominantWavelength: number;
   hitCount: number;
   hitX: number;

@@ -435,7 +435,7 @@ export default function App() {
         return;
       }
 
-      if (e.key >= '1' && e.key <= '6') {
+      if (e.key >= '1' && e.key <= '7') {
         const idx = Number(e.key) - 1;
         const song = SONG_PRESETS[idx];
         if (song) {
@@ -445,8 +445,8 @@ export default function App() {
         return;
       }
 
-      if (e.key >= '7' && e.key <= '9') {
-        const idx = Number(e.key) - 7;
+      if (e.key >= '8' && e.key <= '9') {
+        const idx = Number(e.key) - 8;
         const sandbox = PRESETS[idx];
         if (sandbox) {
           e.preventDefault();
@@ -562,7 +562,7 @@ export default function App() {
           {stats.fps} fps · {stats.segmentCount} rays · {stats.activeCrystals} resonant
         </div>
         <div className="shortcut-hint">
-          Space Play · M Mute · D Dup · Del · 1–6 Songs · 7–9 Bench
+          Space Play · M Mute · D Dup · Del · 1–7 Songs · 8–9 Bench
         </div>
       </div>
     </div>

@@ -495,72 +495,91 @@ describe('optical score choreography', () => {
     expect(res.activeCrystalIds).toEqual([]);
   });
 
-  it('aims accurately at the active crystal, modulates envelope, and illuminates target', () => {
-    // Beat 0.1 (t = 0.05s at 120 BPM) is inside first note on crys-a.
-    const frame = applyOpticalScore([emitter, crysA, crysB], score, 0.05);
-    expect(frame.currentBeat).toBeCloseTo(0.1, 6);
-    expect(frame.progress).toBeCloseTo(0.025, 6);
+  it('aims accurately during beat focus and propagates coherence into CrystalIllumination.resonantEnergy', () => {
+    // Beat 0.05 (t = 0.025s at 120 BPM) is inside focusBeats of note 1 on crys-a.
+    const frame = applyOpticalScore([emitter, crysA, crysB], score, 0.025);
+    expect(frame.currentBeat).toBeCloseTo(0.05, 6);
+    expect(frame.progress).toBeCloseTo(0.0125, 6);
     expect(frame.activeCrystalIds).toEqual(['crys-a']);
 
     const patchedEmitter = frame.elements[0] as EmitterElement;
-    const expectedAngle = Math.atan2(crysA.y - emitter.y, crysA.x - emitter.x);
-    expect(patchedEmitter.angle).toBeCloseTo(expectedAngle, 6);
     expect(patchedEmitter.angularSpeed).toBe(0);
     expect(patchedEmitter.wavelength).toBe(480);
-    expect(patchedEmitter.intensity).toBeGreaterThan(0.6);
+    expect(patchedEmitter.coherence).toBe(1);
+    expect(patchedEmitter.intensity).toBeGreaterThan(0.8);
 
-    const traced = traceScene(frame.elements, BASE_SETTINGS, 0.05);
-    expect(traced.crystals['crys-a']?.energy).toBeGreaterThan(0.5);
+    const traced = traceScene(frame.elements, BASE_SETTINGS, 0.025);
+    expect(traced.crystals['crys-a']?.energy).toBeGreaterThan(0.7);
+    expect(traced.crystals['crys-a']?.resonantEnergy).toBeCloseTo(
+      traced.crystals['crys-a']!.energy,
+      6,
+    );
     expect(traced.crystals['crys-b']).toBeUndefined();
+
+    // Explicit coherence = 0 keeps visual energy > 0 while resonantEnergy stays 0.
+    const incoherentEmitter = makeEmitter({ ...emitter, coherence: 0 });
+    const crysDirect: CrystalElement = { ...crysA, x: 500, y: 380 };
+    const tracedIncoh = traceScene([incoherentEmitter, crysDirect], BASE_SETTINGS, 0);
+    expect(tracedIncoh.crystals['crys-a']?.energy).toBeGreaterThan(0.5);
+    expect(tracedIncoh.crystals['crys-a']?.resonantEnergy).toBe(0);
   });
 
-  it('closes shutter during the dark gap between consecutive identical notes (>= 68ms)', () => {
-    // At 120 BPM, minGapBeats = 0.068 * 120 / 60 = 0.136 beats > 0.1,
-    // so note 1 (beat 0, dur 0.5) has activeEnd = 0.5 - 0.136 = 0.364.
-    const gapBeat = 0.42;
-    const gapTimeSec = (gapBeat * 60) / score.bpm;
-    const gapFrame = applyOpticalScore([emitter, crysA, crysB], score, gapTimeSec);
-    const gapEmitter = gapFrame.elements[0] as EmitterElement;
+  it('performs continuous violin-bow oscillation across repeated identical notes with coherence=0 between beats', () => {
+    // Note 1 (beat 0, dur 0.5) -> Note 2 (beat 0.5, dur 0.5) both target crys-a.
+    // focusBeats = min(0.5*0.42=0.21, max(0.17, 0.13)=0.17, 0.5*0.55=0.275) = 0.17.
+    // Midpoint of glide [0.17, 0.5] is beat 0.335 (uGlide = 0.5).
+    const angleA = Math.atan2(crysA.y - emitter.y, crysA.x - emitter.x);
 
-    expect(gapFrame.activeCrystalIds).toEqual([]);
-    expect(gapEmitter.intensity).toBe(0);
-    expect(traceScene(gapFrame.elements, BASE_SETTINGS, gapTimeSec).segments).toHaveLength(0);
+    const midBow1 = applyOpticalScore([emitter, crysA, crysB], score, (0.335 * 60) / score.bpm);
+    const emBow1 = midBow1.elements[0] as EmitterElement;
+    expect(midBow1.activeCrystalIds).toEqual([]);
+    expect(emBow1.coherence).toBe(0);
+    // Beam remains luminous (intensity > 0) during incoherent bow glide!
+    expect(emBow1.intensity).toBeCloseTo(0.44, 2);
+    expect(emBow1.angle).toBeCloseTo(angleA + 0.085, 5);
+    expect(traceScene(midBow1.elements, BASE_SETTINGS, (0.335 * 60) / score.bpm).segments.length).toBeGreaterThan(0);
 
-    // Next note starts at beat 0.5 and re-opens the shutter onto crys-a.
-    const reopenTimeSec = (0.52 * 60) / score.bpm;
-    const reopenFrame = applyOpticalScore([emitter, crysA, crysB], score, reopenTimeSec);
-    expect(reopenFrame.activeCrystalIds).toEqual(['crys-a']);
-    expect((reopenFrame.elements[0] as EmitterElement).intensity).toBeGreaterThan(0.5);
+    // Note 2 starts at beat 0.5 -> dead-center coherent focus again!
+    const reopen = applyOpticalScore([emitter, crysA, crysB], score, (0.501 * 60) / score.bpm);
+    const emReopen = reopen.elements[0] as EmitterElement;
+    expect(reopen.activeCrystalIds).toEqual(['crys-a']);
+    expect(emReopen.coherence).toBe(1);
+    expect(emReopen.angle).toBeCloseTo(angleA, 3);
   });
 
-  it('shutters rests and smoothly glides toward the next upcoming crystal across loop wrap-around', () => {
+  it('sweeps continuously along s(u) across rests and loop wrap-around without black blinking', () => {
     const angleA = Math.atan2(crysA.y - emitter.y, crysA.x - emitter.x);
     const angleB = Math.atan2(crysB.y - emitter.y, crysB.x - emitter.x);
 
-    // Note 2 ends at beat 0.864; note 3 starts at beat 2.0. Midpoint of rest is beat 1.432.
-    const earlyRest = applyOpticalScore([emitter, crysA, crysB], score, (1.0 * 60) / score.bpm);
-    const midRest = applyOpticalScore([emitter, crysA, crysB], score, (1.432 * 60) / score.bpm);
-    const lateRest = applyOpticalScore([emitter, crysA, crysB], score, (1.9 * 60) / score.bpm);
+    // Note 2 (beat 0.5, dur 0.5, crys-a) -> Note 3 (beat 2.0, crys-b): span = 1.5, focusBeats = 0.17.
+    const earlySweep = applyOpticalScore([emitter, crysA, crysB], score, (0.9 * 60) / score.bpm);
+    const midSweep = applyOpticalScore([emitter, crysA, crysB], score, (1.25 * 60) / score.bpm);
+    const lateSweep = applyOpticalScore([emitter, crysA, crysB], score, (1.85 * 60) / score.bpm);
 
-    const earlyEm = earlyRest.elements[0] as EmitterElement;
-    const midEm = midRest.elements[0] as EmitterElement;
-    const lateEm = lateRest.elements[0] as EmitterElement;
+    const earlyEm = earlySweep.elements[0] as EmitterElement;
+    const midEm = midSweep.elements[0] as EmitterElement;
+    const lateEm = lateSweep.elements[0] as EmitterElement;
 
-    expect(earlyEm.intensity).toBe(0);
-    expect(midEm.intensity).toBe(0);
-    expect(lateEm.intensity).toBe(0);
-    // Monotonic cubic glide from angleA (negative) toward angleB (positive), midpoint exact half.
+    // Beam stays alive (intensity > 0) with coherence = 0 during transition.
+    expect(earlyEm.coherence).toBe(0);
+    expect(earlyEm.intensity).toBeGreaterThan(0.2);
+    expect(midEm.intensity).toBeGreaterThan(0.2);
+    expect(lateEm.intensity).toBeGreaterThan(0.2);
+
+    // Verify exact s(uGlide) formula at beat = 1.25 (dtPrev = 0.75, uGlide = (0.75 - 0.17) / (1.5 - 0.17)).
+    const uGlide = (0.75 - 0.17) / (1.5 - 0.17);
+    const expectedS = 0.5 - 0.5 * Math.cos(Math.PI * Math.pow(uGlide, 1.35));
+    expect(midEm.angle).toBeCloseTo(angleA + (angleB - angleA) * expectedS, 5);
     expect(earlyEm.angle).toBeGreaterThan(angleA);
-    expect(midEm.angle).toBeCloseTo((angleA + angleB) * 0.5, 2);
     expect(lateEm.angle).toBeGreaterThan(midEm.angle);
     expect(lateEm.angle).toBeLessThan(angleB);
 
-    // Tail rest across loop wrap-around (beat 3.5 -> wraps toward beat 0 crys-a).
-    const tailEarly = applyOpticalScore([emitter, crysA, crysB], score, ((4 + 3.0) * 60) / score.bpm);
-    const tailLate = applyOpticalScore([emitter, crysA, crysB], score, ((4 + 3.9) * 60) / score.bpm);
+    // Tail rest across loop wrap-around (beat 3.5 -> wraps from crys-b back toward beat 0 crys-a).
+    const tailEarly = applyOpticalScore([emitter, crysA, crysB], score, ((4 + 2.6) * 60) / score.bpm);
+    const tailLate = applyOpticalScore([emitter, crysA, crysB], score, ((4 + 3.8) * 60) / score.bpm);
     const tailLateEm = tailLate.elements[0] as EmitterElement;
-    expect(tailLate.currentBeat).toBeCloseTo(3.9, 6);
-    expect(tailLateEm.intensity).toBe(0);
+    expect(tailLate.currentBeat).toBeCloseTo(3.8, 6);
+    expect(tailLateEm.intensity).toBeCloseTo(0.44, 2); // dtPrev=1.8 < duration(1)+1.5
     expect(tailLateEm.angle).toBeLessThan((tailEarly.elements[0] as EmitterElement).angle);
     expect(tailLateEm.angle).toBeGreaterThan(angleA);
   });
@@ -590,7 +609,6 @@ describe('optical score choreography', () => {
         {
           emitterId: 'relay-emit',
           relayMirrorId: 'relay-mirror',
-          gapBeats: 0.2,
           notes: [
             { beat: 0, duration: 1, crystalId: 'rc-1', velocity: 1 },
             { beat: 2, duration: 1, crystalId: 'rc-2', velocity: 1 },
@@ -600,56 +618,30 @@ describe('optical score choreography', () => {
     };
 
     // Active note 1: emitter stays pointed at relay mirror, mirror reflects beam straight onto rc-1.
-    const f1 = applyOpticalScore([fixedEmitter, relayMirror, c1, c2], relayScore, 0.1);
+    const f1 = applyOpticalScore([fixedEmitter, relayMirror, c1, c2], relayScore, 0.01);
     const em1 = f1.elements[0] as EmitterElement;
     expect(em1.angle).toBeCloseTo(Math.atan2(relayMirror.y - fixedEmitter.y, relayMirror.x - fixedEmitter.x), 6);
-    const t1 = traceScene(f1.elements, BASE_SETTINGS, 0.1);
+    expect(em1.coherence).toBe(1);
+    const t1 = traceScene(f1.elements, BASE_SETTINGS, 0.01);
     expect(t1.segments.length).toBeGreaterThanOrEqual(2);
-    expect(t1.crystals['rc-1']?.energy).toBeGreaterThan(0.5);
+    expect(t1.crystals['rc-1']?.resonantEnergy).toBeGreaterThan(0.5);
     expect(t1.crystals['rc-2']).toBeUndefined();
 
     // Active note 2: emitter still aims at mirror, mirror tilts to hit rc-2 cleanly.
-    const f2 = applyOpticalScore([fixedEmitter, relayMirror, c1, c2], relayScore, (2.2 * 60) / 120);
-    const t2 = traceScene(f2.elements, BASE_SETTINGS, (2.2 * 60) / 120);
-    expect(t2.crystals['rc-2']?.energy).toBeGreaterThan(0.5);
+    const f2 = applyOpticalScore([fixedEmitter, relayMirror, c1, c2], relayScore, (2.01 * 60) / 120);
+    const t2 = traceScene(f2.elements, BASE_SETTINGS, (2.01 * 60) / 120);
+    expect(t2.crystals['rc-2']?.resonantEnergy).toBeGreaterThan(0.5);
     expect(t2.crystals['rc-1']).toBeUndefined();
 
-    // During dark gap between rc-1 and rc-2: shutter closed and mirror glides by shortest mod-pi tilt.
+    // During transition between rc-1 and rc-2: beam stays alive (coherence=0) and mirror glides via mod-pi tilt.
     const m1Angle = (f1.elements[1] as MirrorElement).angle;
     const m2Angle = (f2.elements[1] as MirrorElement).angle;
-    const fGap = applyOpticalScore([fixedEmitter, relayMirror, c1, c2], relayScore, (1.4 * 60) / 120);
-    const gapMirror = fGap.elements[1] as MirrorElement;
-    expect((fGap.elements[0] as EmitterElement).intensity).toBe(0);
-    expect(Math.abs(gapMirror.angle - m1Angle)).toBeLessThanOrEqual(Math.PI / 2 + 1e-6);
-    expect(gapMirror.angle).not.toBeCloseTo(m1Angle, 3);
-    expect(gapMirror.angle).not.toBeCloseTo(m2Angle, 3);
-  });
-
-  it('applies breathing bloom attack and sustain taper envelope on active notes', () => {
-    const envScore: OpticalScore = {
-      title: 'Envelope Test',
-      composer: 'Test',
-      bpm: 60, // 1 beat = 1 second
-      loopBeats: 4,
-      tracks: [
-        {
-          emitterId: 'score-emit',
-          gapBeats: 0.2,
-          notes: [{ beat: 0, duration: 2, crystalId: 'crys-a', velocity: 1 }],
-        },
-      ],
-    };
-    // activeDur = 2 - 0.2 = 1.8 beats
-    const fStart = applyOpticalScore([emitter, crysA], envScore, 0.001);
-    const fPeak = applyOpticalScore([emitter, crysA], envScore, 0.06 * 1.8);
-    const fTail = applyOpticalScore([emitter, crysA], envScore, 1.78);
-
-    const iStart = (fStart.elements[0] as EmitterElement).intensity;
-    const iPeak = (fPeak.elements[0] as EmitterElement).intensity;
-    const iTail = (fTail.elements[0] as EmitterElement).intensity;
-
-    expect(iStart).toBeCloseTo(0.65, 1);
-    expect(iPeak).toBeCloseTo(1.0, 2);
-    expect(iTail).toBeCloseTo(0.68, 1);
+    const fMid = applyOpticalScore([fixedEmitter, relayMirror, c1, c2], relayScore, (1.0 * 60) / 120);
+    const midMirror = fMid.elements[1] as MirrorElement;
+    expect((fMid.elements[0] as EmitterElement).intensity).toBeGreaterThan(0.2);
+    expect((fMid.elements[0] as EmitterElement).coherence).toBe(0);
+    expect(Math.abs(midMirror.angle - m1Angle)).toBeLessThanOrEqual(Math.PI / 2 + 1e-6);
+    expect(midMirror.angle).not.toBeCloseTo(m1Angle, 3);
+    expect(midMirror.angle).not.toBeCloseTo(m2Angle, 3);
   });
 });

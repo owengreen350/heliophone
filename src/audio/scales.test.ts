@@ -285,4 +285,69 @@ describe('Optical Songbook fixedMidi & rapid shutter retriggering', () => {
       ).toHaveLength(0);
     }
   });
+
+  it('uses resonantEnergy when provided so incoherent sweeping glides shimmer silently without false triggers', () => {
+    const audio = new HeliophoneAudio({ scale: 'lydian', rootMidi: 60 });
+    const crystal = makeCrystal({ id: 'glide-1', fixedMidi: 72 });
+    const elements = [crystal];
+
+    // Sweeping beam passes over crystal with visual energy 0.45 but resonantEnergy 0 -> 0 triggers
+    const glideEvents = audio.updateCrystals(
+      {
+        'glide-1': {
+          ...makeIllum('glide-1', 0.45, 520),
+          resonantEnergy: 0,
+        },
+      },
+      elements,
+      100,
+      { sustainedRetrigger: false }
+    );
+    expect(glideEvents).toHaveLength(0);
+
+    // Coherent focused beat with resonantEnergy 0.9 triggers cleanly
+    const hitEvents = audio.updateCrystals(
+      {
+        'glide-1': {
+          ...makeIllum('glide-1', 0.9, 520),
+          resonantEnergy: 0.9,
+        },
+      },
+      elements,
+      140,
+      { sustainedRetrigger: false }
+    );
+    expect(hitEvents).toHaveLength(1);
+    expect(hitEvents[0].noteName).toBe('C5');
+
+    // Subsequent incoherent glide decays resonant energy rapidly so the next note can retrigger cleanly
+    for (const t of [160, 180, 200, 220]) {
+      expect(
+        audio.updateCrystals(
+          {
+            'glide-1': {
+              ...makeIllum('glide-1', 0.45, 520),
+              resonantEnergy: 0,
+            },
+          },
+          elements,
+          t,
+          { sustainedRetrigger: false }
+        )
+      ).toHaveLength(0);
+    }
+
+    const retrigger = audio.updateCrystals(
+      {
+        'glide-1': {
+          ...makeIllum('glide-1', 0.9, 520),
+          resonantEnergy: 0.9,
+        },
+      },
+      elements,
+      240,
+      { sustainedRetrigger: false }
+    );
+    expect(retrigger).toHaveLength(1);
+  });
 });

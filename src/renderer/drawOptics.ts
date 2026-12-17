@@ -75,6 +75,12 @@ const THEME_PALETTES: Record<VisualTheme, ThemePalette> = {
     vigMid: 'rgba(6, 18, 34, 0.18)',
     vigOuter: 'rgba(1, 4, 10, 0.90)',
   },
+  ember: {
+    bg: '#0e0507',
+    vigInner: 'rgba(72, 22, 18, 0.38)',
+    vigMid: 'rgba(34, 10, 14, 0.20)',
+    vigOuter: 'rgba(5, 2, 4, 0.90)',
+  },
 };
 
 function pseudoRand(seed: number): number {
@@ -144,9 +150,27 @@ function drawCathedralBackdrop(ctx: CanvasRenderingContext2D, timeSec: number): 
   const bx = BENCH_WIDTH * 0.5;
   const by = BENCH_HEIGHT * 0.5;
 
-  // Faint golden Gothic Rose-Window mandala
-  ctx.strokeStyle = 'rgba(218, 185, 125, 0.05)';
-  ctx.lineWidth = 1;
+  // Stained-glass diagonal sapphire & amber light shafts from rose window
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 0.8 - Math.PI * 0.4;
+    const x1 = bx + Math.cos(a) * 520;
+    const y1 = by + Math.sin(a) * 380;
+    const grad = ctx.createLinearGradient(bx, by - 120, x1, y1);
+    grad.addColorStop(0, i % 2 === 0 ? 'rgba(95, 145, 245, 0.08)' : 'rgba(235, 185, 105, 0.075)');
+    grad.addColorStop(1, 'rgba(5, 7, 20, 0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(bx - 35, by - 130);
+    ctx.lineTo(bx + 35, by - 130);
+    ctx.lineTo(x1 + 90, y1 + 70);
+    ctx.lineTo(x1 - 90, y1 - 70);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Rich golden Gothic Rose-Window mandala
+  ctx.strokeStyle = 'rgba(225, 190, 128, 0.11)';
+  ctx.lineWidth = 1.15;
   for (const r of [115, 215, 310, 326]) {
     ctx.beginPath();
     ctx.arc(bx, by, r, 0, Math.PI * 2);
@@ -154,7 +178,7 @@ function drawCathedralBackdrop(ctx: CanvasRenderingContext2D, timeSec: number): 
   }
 
   // 12-fold Gothic petal & lancet tracery
-  ctx.strokeStyle = 'rgba(218, 185, 125, 0.042)';
+  ctx.strokeStyle = 'rgba(225, 190, 128, 0.085)';
   ctx.beginPath();
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * Math.PI * 2;
@@ -167,51 +191,62 @@ function drawCathedralBackdrop(ctx: CanvasRenderingContext2D, timeSec: number): 
   }
   ctx.stroke();
 
-  // Subtle side lancet arches
-  ctx.strokeStyle = 'rgba(130, 165, 235, 0.045)';
+  // Side stained-glass lancet arches
+  ctx.strokeStyle = 'rgba(130, 175, 245, 0.11)';
+  ctx.lineWidth = 1.2;
   for (const lx of [105, BENCH_WIDTH - 105]) {
     ctx.beginPath();
-    ctx.moveTo(lx - 45, BENCH_HEIGHT - 80);
-    ctx.lineTo(lx - 45, 230);
-    ctx.quadraticCurveTo(lx, 120, lx + 45, 230);
-    ctx.lineTo(lx + 45, BENCH_HEIGHT - 80);
+    ctx.moveTo(lx - 48, BENCH_HEIGHT - 70);
+    ctx.lineTo(lx - 48, 225);
+    ctx.quadraticCurveTo(lx, 110, lx + 48, 225);
+    ctx.lineTo(lx + 48, BENCH_HEIGHT - 70);
     ctx.stroke();
   }
 
   // Drifting golden incense dust motes
-  for (let i = 0; i < 22; i++) {
+  for (let i = 0; i < 28; i++) {
     const x = pseudoRand(i * 3 + 1) * BENCH_WIDTH;
     const baseY = pseudoRand(i * 3 + 2) * BENCH_HEIGHT;
     const y = ((baseY - timeSec * (4 + (i % 4) * 1.5)) % BENCH_HEIGHT + BENCH_HEIGHT) % BENCH_HEIGHT;
-    const driftX = x + Math.sin(timeSec * 0.4 + i) * 14;
-    const alpha = 0.08 + 0.09 * Math.sin(timeSec * 1.2 + i * 1.7);
-    ctx.fillStyle = `rgba(245, 210, 140, ${alpha.toFixed(3)})`;
+    const driftX = x + Math.sin(timeSec * 0.4 + i) * 16;
+    const alpha = 0.11 + 0.11 * Math.sin(timeSec * 1.2 + i * 1.7);
+    ctx.fillStyle = `rgba(248, 215, 145, ${alpha.toFixed(3)})`;
     ctx.beginPath();
-    ctx.arc(driftX, y, 1.1 + (i % 3) * 0.45, 0, Math.PI * 2);
+    ctx.arc(driftX, y, 1.2 + (i % 3) * 0.5, 0, Math.PI * 2);
     ctx.fill();
   }
 }
 
 function drawLotusBackdrop(ctx: CanvasRenderingContext2D, timeSec: number): void {
-  // Subtle stylized lotus mandala in upper-right pond area
+  // Translucent blooming lotus blossom watermark
   const lx = 835;
   const ly = 285;
-  ctx.strokeStyle = 'rgba(120, 218, 198, 0.045)';
-  ctx.lineWidth = 1;
-  for (let i = 0; i < 10; i++) {
-    const a = (i / 10) * Math.PI * 2;
+  const lotusGlow = ctx.createRadialGradient(lx, ly, 12, lx, ly, 210);
+  lotusGlow.addColorStop(0, 'rgba(90, 210, 185, 0.11)');
+  lotusGlow.addColorStop(1, 'rgba(3, 11, 13, 0)');
+  ctx.fillStyle = lotusGlow;
+  ctx.beginPath();
+  ctx.arc(lx, ly, 210, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = 'rgba(130, 228, 205, 0.11)';
+  ctx.fillStyle = 'rgba(120, 220, 198, 0.032)';
+  ctx.lineWidth = 1.15;
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
     ctx.save();
     ctx.translate(lx, ly);
     ctx.rotate(a);
     ctx.beginPath();
     ctx.moveTo(0, 0);
-    ctx.quadraticCurveTo(75, -34, 155, 0);
-    ctx.quadraticCurveTo(75, 34, 0, 0);
+    ctx.quadraticCurveTo(80, -38, 168, 0);
+    ctx.quadraticCurveTo(80, 38, 0, 0);
+    ctx.fill();
     ctx.stroke();
     ctx.restore();
   }
 
-  // Gently expanding concentric water-ripple rings
+  // Gently expanding concentric emerald-gold water-ripple rings
   const rippleCenters = [
     { x: 465, y: 345, period: 7.5 },
     { x: 835, y: 285, period: 9.0 },
@@ -221,30 +256,32 @@ function drawLotusBackdrop(ctx: CanvasRenderingContext2D, timeSec: number): void
     const rc = rippleCenters[c];
     for (let ring = 0; ring < 3; ring++) {
       const phase = ((timeSec / rc.period + ring / 3 + c * 0.27) % 1);
-      const radius = 24 + phase * 240;
-      const alpha = 0.075 * (1 - phase) * Math.sin(phase * Math.PI);
+      const radius = 24 + phase * 260;
+      const alpha = 0.13 * (1 - phase) * Math.sin(phase * Math.PI);
       if (alpha < 0.004) continue;
-      ctx.strokeStyle = `rgba(115, 225, 200, ${alpha.toFixed(3)})`;
-      ctx.lineWidth = 1.1;
+      ctx.strokeStyle = ring === 1
+        ? `rgba(220, 195, 130, ${(alpha * 0.85).toFixed(3)})`
+        : `rgba(115, 225, 200, ${alpha.toFixed(3)})`;
+      ctx.lineWidth = 1.25;
       ctx.beginPath();
       ctx.arc(rc.x, rc.y, radius, 0, Math.PI * 2);
       ctx.stroke();
     }
   }
 
-  // Drifting jade & blossom fireflies
-  for (let i = 0; i < 18; i++) {
+  // Drifting jade & blossom fireflies / petals
+  for (let i = 0; i < 24; i++) {
     const cx = pseudoRand(i * 5 + 11) * BENCH_WIDTH;
     const cy = pseudoRand(i * 5 + 12) * BENCH_HEIGHT;
-    const fx = cx + Math.sin(timeSec * 0.35 + i * 1.4) * 24;
-    const fy = cy + Math.cos(timeSec * 0.28 + i * 1.9) * 18;
-    const alpha = 0.1 + 0.1 * Math.sin(timeSec * 1.6 + i);
+    const fx = cx + Math.sin(timeSec * 0.35 + i * 1.4) * 26;
+    const fy = cy + Math.cos(timeSec * 0.28 + i * 1.9) * 20;
+    const alpha = 0.14 + 0.14 * Math.sin(timeSec * 1.6 + i);
     const isBlossom = i % 3 === 0;
     ctx.fillStyle = isBlossom
-      ? `rgba(245, 175, 205, ${alpha.toFixed(3)})`
-      : `rgba(120, 235, 205, ${alpha.toFixed(3)})`;
+      ? `rgba(248, 178, 210, ${alpha.toFixed(3)})`
+      : `rgba(125, 240, 210, ${alpha.toFixed(3)})`;
     ctx.beginPath();
-    ctx.arc(fx, fy, 1.3 + (i % 2) * 0.5, 0, Math.PI * 2);
+    ctx.arc(fx, fy, 1.5 + (i % 3) * 0.55, 0, Math.PI * 2);
     ctx.fill();
   }
 }
@@ -253,104 +290,104 @@ function drawClockworkBackdrop(ctx: CanvasRenderingContext2D, timeSec: number): 
   const bx = BENCH_WIDTH * 0.5;
   const by = BENCH_HEIGHT * 0.5;
 
-  // Counter-rotating brass astrolabe & escapement gear rings
+  // Counter-rotating toothed golden brass astrolabe & escapement gears
   const gears = [
-    { x: bx, y: by, r: 165, teeth: 32, speed: 0.035, alpha: 0.06 },
-    { x: bx, y: by, r: 285, teeth: 48, speed: -0.022, alpha: 0.048 },
-    { x: 245, y: 220, r: 105, teeth: 24, speed: -0.045, alpha: 0.04 },
-    { x: 960, y: 530, r: 115, teeth: 24, speed: 0.04, alpha: 0.04 },
+    { x: bx, y: by, r: 165, teeth: 32, speed: 0.04, alpha: 0.125 },
+    { x: bx, y: by, r: 285, teeth: 48, speed: -0.025, alpha: 0.095 },
+    { x: 245, y: 220, r: 112, teeth: 24, speed: -0.055, alpha: 0.09 },
+    { x: 960, y: 530, r: 122, teeth: 24, speed: 0.048, alpha: 0.09 },
   ];
 
   for (const g of gears) {
     ctx.save();
     ctx.translate(g.x, g.y);
     ctx.rotate(timeSec * g.speed);
-    ctx.strokeStyle = `rgba(218, 180, 112, ${g.alpha})`;
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = `rgba(225, 184, 114, ${g.alpha})`;
+    ctx.lineWidth = 1.25;
 
     ctx.beginPath();
     ctx.arc(0, 0, g.r, 0, Math.PI * 2);
-    ctx.arc(0, 0, g.r - 12, 0, Math.PI * 2);
+    ctx.arc(0, 0, g.r - 14, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Gear teeth & spokes
+    // Precision gear teeth & spokes
     ctx.beginPath();
     for (let i = 0; i < g.teeth; i++) {
       const a = (i / g.teeth) * Math.PI * 2;
       ctx.moveTo(Math.cos(a) * (g.r - 4), Math.sin(a) * (g.r - 4));
-      ctx.lineTo(Math.cos(a) * (g.r + 5), Math.sin(a) * (g.r + 5));
+      ctx.lineTo(Math.cos(a) * (g.r + 7), Math.sin(a) * (g.r + 7));
     }
     for (let s = 0; s < 6; s++) {
       const a = (s / 6) * Math.PI * 2;
       ctx.moveTo(Math.cos(a) * 18, Math.sin(a) * 18);
-      ctx.lineTo(Math.cos(a) * (g.r - 12), Math.sin(a) * (g.r - 12));
+      ctx.lineTo(Math.cos(a) * (g.r - 14), Math.sin(a) * (g.r - 14));
     }
     ctx.stroke();
     ctx.restore();
   }
 
   // Warm champagne dust
-  for (let i = 0; i < 16; i++) {
+  for (let i = 0; i < 22; i++) {
     const x = pseudoRand(i * 7 + 3) * BENCH_WIDTH;
     const y = pseudoRand(i * 7 + 4) * BENCH_HEIGHT;
-    const alpha = 0.08 + 0.06 * Math.sin(timeSec * 1.1 + i * 2.1);
-    ctx.fillStyle = `rgba(235, 198, 132, ${alpha.toFixed(3)})`;
+    const alpha = 0.11 + 0.08 * Math.sin(timeSec * 1.1 + i * 2.1);
+    ctx.fillStyle = `rgba(240, 204, 138, ${alpha.toFixed(3)})`;
     ctx.beginPath();
-    ctx.arc(x, y, 1.15, 0, Math.PI * 2);
+    ctx.arc(x, y, 1.35, 0, Math.PI * 2);
     ctx.fill();
   }
 }
 
 function drawMoonlightBackdrop(ctx: CanvasRenderingContext2D, timeSec: number): void {
-  // Luminous crescent moon & outer halo in upper-right sky
+  // Vivid luminous crescent moon & silver atmospheric corona
   const mx = 1040;
   const my = 112;
-  const halo = ctx.createRadialGradient(mx, my, 8, mx, my, 125);
-  halo.addColorStop(0, 'rgba(210, 225, 255, 0.22)');
-  halo.addColorStop(0.45, 'rgba(130, 165, 240, 0.07)');
+  const halo = ctx.createRadialGradient(mx, my, 8, mx, my, 165);
+  halo.addColorStop(0, 'rgba(220, 232, 255, 0.34)');
+  halo.addColorStop(0.35, 'rgba(145, 180, 248, 0.13)');
   halo.addColorStop(1, 'rgba(10, 18, 45, 0)');
   ctx.fillStyle = halo;
   ctx.beginPath();
-  ctx.arc(mx, my, 125, 0, Math.PI * 2);
+  ctx.arc(mx, my, 165, 0, Math.PI * 2);
   ctx.fill();
 
-  // Crescent disc
   ctx.save();
-  ctx.fillStyle = 'rgba(232, 240, 255, 0.28)';
+  ctx.fillStyle = 'rgba(236, 244, 255, 0.42)';
   ctx.beginPath();
-  ctx.arc(mx, my, 24, 0, Math.PI * 2);
+  ctx.arc(mx, my, 26, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = '#040615';
   ctx.beginPath();
-  ctx.arc(mx + 9, my - 6, 20, 0, Math.PI * 2);
+  ctx.arc(mx + 10, my - 7, 22, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 
-  // Twinkling nocturnal starfield in upper sky
-  for (let i = 0; i < 42; i++) {
+  // 72 twinkling stars across the nocturnal sky
+  for (let i = 0; i < 72; i++) {
     const sx = pseudoRand(i * 4 + 21) * BENCH_WIDTH;
-    const sy = pseudoRand(i * 4 + 22) * 440;
-    const twinkle = 0.14 + 0.18 * Math.sin(timeSec * (1.2 + (i % 5) * 0.3) + i * 2.3);
-    ctx.fillStyle = `rgba(215, 230, 255, ${twinkle.toFixed(3)})`;
+    const sy = pseudoRand(i * 4 + 22) * 485;
+    const twinkle = 0.18 + 0.24 * Math.sin(timeSec * (1.2 + (i % 5) * 0.35) + i * 2.3);
+    ctx.fillStyle = `rgba(220, 234, 255, ${twinkle.toFixed(3)})`;
     ctx.beginPath();
-    ctx.arc(sx, sy, 0.85 + (i % 3) * 0.4, 0, Math.PI * 2);
+    ctx.arc(sx, sy, 0.9 + (i % 3) * 0.45, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // Faint horizontal lake horizon & silver reflection ripples
-  ctx.strokeStyle = 'rgba(155, 190, 255, 0.065)';
-  ctx.lineWidth = 1;
+  // Lake horizon & animated silver water-shimmer reflections
+  ctx.strokeStyle = 'rgba(165, 200, 255, 0.12)';
+  ctx.lineWidth = 1.1;
   ctx.beginPath();
   ctx.moveTo(40, 520);
   ctx.lineTo(BENCH_WIDTH - 40, 520);
   ctx.stroke();
 
-  for (let i = 0; i < 16; i++) {
-    const ry = 540 + i * 12;
-    const halfLen = 28 + pseudoRand(i + 90) * 95;
-    const cx = 580 + Math.sin(timeSec * 0.5 + i) * 35 + (pseudoRand(i + 101) - 0.5) * 420;
-    const alpha = 0.03 + 0.025 * Math.sin(timeSec * 1.4 + i);
-    ctx.strokeStyle = `rgba(170, 205, 255, ${alpha.toFixed(3)})`;
+  for (let i = 0; i < 24; i++) {
+    const ry = 532 + i * 9;
+    const halfLen = 26 + pseudoRand(i + 90) * 105;
+    const cx = 610 + Math.sin(timeSec * 0.55 + i) * 38 + (pseudoRand(i + 101) - 0.5) * 460;
+    const alpha = 0.055 + 0.045 * Math.sin(timeSec * 1.6 + i);
+    ctx.strokeStyle = `rgba(180, 215, 255, ${alpha.toFixed(3)})`;
+    ctx.lineWidth = 1.15;
     ctx.beginPath();
     ctx.moveTo(cx - halfLen, ry);
     ctx.lineTo(cx + halfLen, ry);
@@ -359,39 +396,40 @@ function drawMoonlightBackdrop(ctx: CanvasRenderingContext2D, timeSec: number): 
 }
 
 function drawSalonBackdrop(ctx: CanvasRenderingContext2D, timeSec: number): void {
-  // Subtle diagonal warm conservatory sunlight shafts from upper-left
+  // Sweeping diagonal golden-hour conservatory light shafts
   for (let i = 0; i < 4; i++) {
-    const x0 = 110 + i * 220;
-    const grad = ctx.createLinearGradient(x0, 0, x0 + 260, BENCH_HEIGHT);
-    grad.addColorStop(0, 'rgba(245, 190, 145, 0.045)');
-    grad.addColorStop(0.65, 'rgba(225, 155, 175, 0.018)');
+    const x0 = 90 + i * 225;
+    const sway = Math.sin(timeSec * 0.25 + i) * 14;
+    const grad = ctx.createLinearGradient(x0, 0, x0 + 280, BENCH_HEIGHT);
+    grad.addColorStop(0, 'rgba(248, 196, 148, 0.095)');
+    grad.addColorStop(0.65, 'rgba(228, 158, 182, 0.04)');
     grad.addColorStop(1, 'rgba(20, 12, 26, 0)');
     ctx.fillStyle = grad;
     ctx.beginPath();
-    ctx.moveTo(x0, 0);
-    ctx.lineTo(x0 + 115, 0);
-    ctx.lineTo(x0 + 380, BENCH_HEIGHT);
-    ctx.lineTo(x0 + 245, BENCH_HEIGHT);
+    ctx.moveTo(x0 + sway, 0);
+    ctx.lineTo(x0 + 125 + sway, 0);
+    ctx.lineTo(x0 + 395 + sway, BENCH_HEIGHT);
+    ctx.lineTo(x0 + 250 + sway, BENCH_HEIGHT);
     ctx.closePath();
     ctx.fill();
   }
 
-  // Faint golden salon wall molding arches
-  ctx.strokeStyle = 'rgba(225, 175, 145, 0.045)';
+  // Faint golden salon wall molding frame
+  ctx.strokeStyle = 'rgba(232, 182, 150, 0.08)';
   ctx.lineWidth = 1;
   ctx.strokeRect(55, 55, BENCH_WIDTH - 110, BENCH_HEIGHT - 110);
 
-  // Soft warm rose-gold bokeh motes
-  for (let i = 0; i < 18; i++) {
+  // Soft-focus warm rose-gold bokeh orbs
+  for (let i = 0; i < 24; i++) {
     const bx = pseudoRand(i * 6 + 31) * BENCH_WIDTH;
     const by = pseudoRand(i * 6 + 32) * BENCH_HEIGHT;
-    const x = bx + Math.sin(timeSec * 0.25 + i) * 16;
-    const y = by + Math.cos(timeSec * 0.22 + i * 1.3) * 12;
-    const r = 6 + (i % 4) * 5;
-    const alpha = 0.025 + 0.018 * Math.sin(timeSec * 0.9 + i);
+    const x = bx + Math.sin(timeSec * 0.25 + i) * 18;
+    const y = by + Math.cos(timeSec * 0.22 + i * 1.3) * 14;
+    const r = 7 + (i % 4) * 6;
+    const alpha = 0.045 + 0.03 * Math.sin(timeSec * 0.9 + i);
     ctx.fillStyle = i % 2 === 0
-      ? `rgba(245, 195, 145, ${alpha.toFixed(3)})`
-      : `rgba(235, 165, 195, ${alpha.toFixed(3)})`;
+      ? `rgba(248, 198, 148, ${alpha.toFixed(3)})`
+      : `rgba(238, 168, 200, ${alpha.toFixed(3)})`;
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
@@ -399,50 +437,140 @@ function drawSalonBackdrop(ctx: CanvasRenderingContext2D, timeSec: number): void
 }
 
 function drawWinterBackdrop(ctx: CanvasRenderingContext2D, timeSec: number): void {
-  // Slow-undulating Aurora Borealis curtains across upper arctic sky
+  // Bold 3-curtain undulating Aurora Borealis (emerald, glacial cyan, violet vertical shimmer)
   const curtains = [
-    { baseY: 85, amp: 24, freq: 0.0055, speed: 0.35, color: '65, 225, 195', alpha: 0.085 },
-    { baseY: 125, amp: 30, freq: 0.0042, speed: -0.25, color: '110, 175, 255', alpha: 0.075 },
-    { baseY: 105, amp: 20, freq: 0.0068, speed: 0.22, color: '165, 130, 245', alpha: 0.06 },
+    { baseY: 75, amp: 28, freq: 0.0052, speed: 0.36, color: '60, 235, 190', alpha: 0.145 },
+    { baseY: 118, amp: 34, freq: 0.0040, speed: -0.26, color: '105, 185, 255', alpha: 0.13 },
+    { baseY: 96, amp: 22, freq: 0.0066, speed: 0.24, color: '175, 130, 250', alpha: 0.105 },
   ];
 
   for (const c of curtains) {
-    const grad = ctx.createLinearGradient(0, c.baseY - 40, 0, c.baseY + 135);
+    const grad = ctx.createLinearGradient(0, c.baseY - 55, 0, c.baseY + 165);
     grad.addColorStop(0, `rgba(${c.color}, 0)`);
-    grad.addColorStop(0.35, `rgba(${c.color}, ${c.alpha})`);
+    grad.addColorStop(0.32, `rgba(${c.color}, ${c.alpha})`);
+    grad.addColorStop(0.75, `rgba(${c.color}, ${(c.alpha * 0.35).toFixed(3)})`);
     grad.addColorStop(1, `rgba(${c.color}, 0)`);
     ctx.fillStyle = grad;
 
     ctx.beginPath();
-    ctx.moveTo(0, c.baseY + 140);
-    for (let x = 0; x <= BENCH_WIDTH; x += 40) {
+    ctx.moveTo(0, c.baseY + 170);
+    for (let x = 0; x <= BENCH_WIDTH; x += 30) {
       const wave =
         Math.sin(x * c.freq + timeSec * c.speed) * c.amp +
         Math.cos(x * c.freq * 1.7 - timeSec * c.speed * 0.7) * (c.amp * 0.45);
       ctx.lineTo(x, c.baseY + wave);
     }
-    ctx.lineTo(BENCH_WIDTH, c.baseY + 140);
+    ctx.lineTo(BENCH_WIDTH, c.baseY + 170);
     ctx.closePath();
     ctx.fill();
   }
 
-  // ~48 gently falling snowflakes with parallax & twinkle
-  for (let i = 0; i < 48; i++) {
-    const layer = i % 3; // 0 = far/slow, 2 = near/faster
-    const speedY = 12 + layer * 9;
+  // Subtle vertical aurora shimmer rays
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 14; i++) {
+    const rx = (i / 13) * BENCH_WIDTH + Math.sin(timeSec * 0.4 + i) * 18;
+    const h = 110 + (i % 3) * 45;
+    const alpha = 0.032 + 0.024 * Math.sin(timeSec * 1.3 + i * 1.7);
+    const rGrad = ctx.createLinearGradient(rx, 20, rx, 20 + h);
+    rGrad.addColorStop(0, 'rgba(95, 235, 210, 0)');
+    rGrad.addColorStop(0.45, `rgba(95, 235, 210, ${alpha.toFixed(3)})`);
+    rGrad.addColorStop(1, 'rgba(95, 235, 210, 0)');
+    ctx.strokeStyle = rGrad;
+    ctx.lineWidth = 14;
+    ctx.beginPath();
+    ctx.moveTo(rx, 20);
+    ctx.lineTo(rx, 20 + h);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // ~65 multi-depth snowflakes (background bokeh snow + foreground 6-point ice crystals)
+  for (let i = 0; i < 65; i++) {
+    const layer = i % 3;
+    const speedY = 13 + layer * 10;
     const baseX = pseudoRand(i * 3 + 51) * BENCH_WIDTH;
     const baseY = pseudoRand(i * 3 + 52) * BENCH_HEIGHT;
     const y = (baseY + timeSec * speedY) % BENCH_HEIGHT;
     const x =
-      ((baseX + Math.sin(timeSec * (0.45 + layer * 0.15) + i * 1.7) * (14 + layer * 6)) %
+      ((baseX + Math.sin(timeSec * (0.45 + layer * 0.15) + i * 1.7) * (16 + layer * 7)) %
         BENCH_WIDTH +
         BENCH_WIDTH) %
       BENCH_WIDTH;
-    const twinkle = 0.16 + 0.16 * Math.sin(timeSec * 1.8 + i * 2.1);
-    const radius = 0.9 + layer * 0.55;
-    ctx.fillStyle = `rgba(220, 240, 255, ${twinkle.toFixed(3)})`;
+    const twinkle = 0.2 + 0.18 * Math.sin(timeSec * 1.8 + i * 2.1);
+
+    if (i % 7 === 0) {
+      // Foreground 6-point delicate ice crystal
+      const r = 4.2 + (i % 2) * 1.5;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(timeSec * 0.3 + i);
+      ctx.strokeStyle = `rgba(215, 240, 255, ${(twinkle * 0.85).toFixed(3)})`;
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      for (let k = 0; k < 3; k++) {
+        const a = (k * Math.PI) / 3;
+        ctx.moveTo(-Math.cos(a) * r, -Math.sin(a) * r);
+        ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      ctx.stroke();
+      ctx.restore();
+    } else {
+      const radius = 1.0 + layer * 0.65;
+      ctx.fillStyle = `rgba(220, 240, 255, ${twinkle.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+}
+
+function drawEmberBackdrop(ctx: CanvasRenderingContext2D, timeSec: number): void {
+  // Warm molten crimson-gold horizon glow rising from below
+  const horizon = ctx.createLinearGradient(0, BENCH_HEIGHT * 0.42, 0, BENCH_HEIGHT);
+  horizon.addColorStop(0, 'rgba(14, 5, 7, 0)');
+  horizon.addColorStop(0.55, 'rgba(145, 38, 24, 0.11)');
+  horizon.addColorStop(1, 'rgba(235, 120, 48, 0.18)');
+  ctx.fillStyle = horizon;
+  ctx.fillRect(0, BENCH_HEIGHT * 0.42, BENCH_WIDTH, BENCH_HEIGHT * 0.58);
+
+  // Dramatic upward golden sunset shafts
+  for (let i = 0; i < 5; i++) {
+    const x0 = 140 + i * 220;
+    const grad = ctx.createLinearGradient(x0, BENCH_HEIGHT, x0 + 60, 120);
+    grad.addColorStop(0, 'rgba(245, 145, 65, 0.085)');
+    grad.addColorStop(0.6, 'rgba(215, 75, 55, 0.032)');
+    grad.addColorStop(1, 'rgba(14, 5, 7, 0)');
+    ctx.fillStyle = grad;
     ctx.beginPath();
-    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.moveTo(x0 - 55, BENCH_HEIGHT);
+    ctx.lineTo(x0 + 55, BENCH_HEIGHT);
+    ctx.lineTo(x0 + 185, 80);
+    ctx.lineTo(x0 - 45, 80);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // ~65 glowing crimson & amber embers drifting upward with sinusoidal curl
+  for (let i = 0; i < 65; i++) {
+    const layer = i % 3;
+    const speedY = 16 + layer * 12;
+    const baseX = pseudoRand(i * 4 + 71) * BENCH_WIDTH;
+    const baseY = pseudoRand(i * 4 + 72) * BENCH_HEIGHT;
+    const y = ((baseY - timeSec * speedY) % BENCH_HEIGHT + BENCH_HEIGHT) % BENCH_HEIGHT;
+    const x =
+      ((baseX + Math.sin(timeSec * (0.7 + layer * 0.25) + i * 1.9) * (20 + layer * 8)) %
+        BENCH_WIDTH +
+        BENCH_WIDTH) %
+      BENCH_WIDTH;
+    const pulse = 0.22 + 0.24 * Math.sin(timeSec * 3.1 + i * 2.4);
+    const r = 1.0 + layer * 0.55;
+    const isGold = i % 3 === 0;
+    ctx.fillStyle = isGold
+      ? `rgba(255, 195, 95, ${pulse.toFixed(3)})`
+      : `rgba(255, 95, 65, ${pulse.toFixed(3)})`;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
   }
 }
@@ -509,6 +637,9 @@ export function drawBenchBackground(
       break;
     case 'winter':
       drawWinterBackdrop(ctx, timeSec);
+      break;
+    case 'ember':
+      drawEmberBackdrop(ctx, timeSec);
       break;
     default:
       drawDefaultGridBackdrop(ctx);
@@ -1129,10 +1260,10 @@ function drawCrystal(
 
   ctx.restore();
 
-  // Crisp 4-point optical diffraction starburst flare when strongly illuminated
-  if (energy > 0.25) {
+  // Crisp 4-point optical diffraction starburst flare when illuminated
+  if (energy > 0.2) {
     const flareLen = el.radius * (0.85 + Math.min(1.0, energy * 0.65));
-    const flareAlpha = Math.min(0.9, (energy - 0.25) * 0.85 + 0.25);
+    const flareAlpha = Math.min(0.92, (energy - 0.2) * 0.85 + 0.25);
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     for (const [fx, fy] of [

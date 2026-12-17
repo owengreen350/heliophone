@@ -23,6 +23,20 @@ interface TrailFrame {
   segments: TrailSegment[];
 }
 
+interface SilkRibbon {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  r: number;
+  g: number;
+  b: number;
+  intensity: number;
+  createdAtMs: number;
+}
+
 interface ActiveSpark {
   x: number;
   y: number;
@@ -40,27 +54,38 @@ interface ActiveSpark {
 const MAX_TRAIL_FRAMES = 14;
 const TRAIL_SAMPLE_MS = 32;
 const TRAIL_LIFETIME_MS = 450;
+const RIBBON_LIFETIME_MS = 650;
+const MAX_RIBBONS = 160;
 const SPARK_LIFETIME_MS = 900;
+const CHORD_FILAMENT_MS = 750;
 
 /**
- * Renders additive spectral ray beams, half-resolution blurred bloom,
- * silky phosphor light-trail afterglow, animated photon motes,
- * stardust sparks, and acoustic crystal trigger ripples.
+ * Renders additive spectral ray beams, dual-tier cinematic bloom,
+ * swept volumetric silk-ribbon wakes, phosphor trails, photon motes,
+ * stardust sparks, live harmonic chord filaments, and trigger ripples.
  */
 export class BeamRenderer {
   private bloomCanvas: HTMLCanvasElement | null = null;
   private bloomCtx: CanvasRenderingContext2D | null = null;
   private bloomW = 0;
   private bloomH = 0;
+  private haloCanvas: HTMLCanvasElement | null = null;
+  private haloCtx: CanvasRenderingContext2D | null = null;
+  private haloW = 0;
+  private haloH = 0;
   private trailFrames: TrailFrame[] = [];
   private lastTrailSampleMs = -Infinity;
+  private prevFrameSegments: TrailSegment[] = [];
+  private ribbons: SilkRibbon[] = [];
   private sparks: ActiveSpark[] = [];
   private sparkSeed = 1;
 
-  private ensureBloomBuffer(cssWidth: number, cssHeight: number): void {
+  private ensureBloomBuffers(cssWidth: number, cssHeight: number): void {
     if (typeof document === 'undefined') return;
     const targetW = Math.max(1, Math.floor(cssWidth * 0.5));
     const targetH = Math.max(1, Math.floor(cssHeight * 0.5));
+    const haloW = Math.max(1, Math.floor(cssWidth * 0.25));
+    const haloH = Math.max(1, Math.floor(cssHeight * 0.25));
 
     if (!this.bloomCanvas) {
       this.bloomCanvas = document.createElement('canvas');
@@ -72,18 +97,31 @@ export class BeamRenderer {
       this.bloomW = targetW;
       this.bloomH = targetH;
     }
+
+    if (!this.haloCanvas) {
+      this.haloCanvas = document.createElement('canvas');
+      this.haloCtx = this.haloCanvas.getContext('2d');
+    }
+    if (this.haloCanvas && (this.haloW !== haloW || this.haloH !== haloH)) {
+      this.haloCanvas.width = haloW;
+      this.haloCanvas.height = haloH;
+      this.haloW = haloW;
+      this.haloH = haloH;
+    }
   }
 
-  /** Clears all phosphor afterglow trails and stardust sparks. */
+  /** Clears all phosphor afterglow trails, swept silk ribbons, and stardust sparks. */
   clearTrails(): void {
     this.trailFrames = [];
     this.lastTrailSampleMs = -Infinity;
+    this.prevFrameSegments = [];
+    this.ribbons = [];
     this.sparks = [];
   }
 
-  /** Spawns ~10 shimmering stardust micro-sparks around a triggered crystal. */
+  /** Spawns 13 shimmering stardust micro-sparks around a triggered crystal. */
   spawnSparks(event: CrystalTriggerEvent, nowMs: number): void {
-    const count = 10;
+    const count = 13;
     const baseAngle = (this.sparkSeed * 1.6180339) % (Math.PI * 2);
     this.sparkSeed = (this.sparkSeed + 1) % 10000;
 
@@ -128,30 +166,134 @@ export class BeamRenderer {
       this.trailFrames.shift();
     }
 
-    // Sample live beams into the ring buffer every ~32ms
-    if (segments.length > 0 && nowMs - this.lastTrailSampleMs >= TRAIL_SAMPLE_MS) {
-      this.lastTrailSampleMs = nowMs;
-      const snapshot: TrailSegment[] = [];
-      for (let i = 0; i < segments.length; i++) {
-        const s = segments[i];
-        if (s.intensity < 0.04) continue;
-        snapshot.push({
-          x1: s.x1,
-          y1: s.y1,
-          x2: s.x2,
-          y2: s.y2,
-          r: Math.round(s.r),
-          g: Math.round(s.g),
-          b: Math.round(s.b),
-          intensity: Math.min(1.4, s.intensity),
-        });
-      }
-      if (snapshot.length > 0) {
-        this.trailFrames.push({ createdAtMs: nowMs, segments: snapshot });
-        if (this.trailFrames.length > MAX_TRAIL_FRAMES) {
-          this.trailFrames.shift();
+    // Prune expired swept silk ribbons
+    while (
+      this.ribbons.length > 0 &&
+      nowMs - this.ribbons[0].createdAtMs >= RIBBON_LIFETIME_MS
+    ) {
+      this.ribbons.shift();
+    }
+
+    // Match consecutive frames' segments sharing origin to emit swept silk-ribbon wakes
+    const currSegments: TrailSegment[] = [];
+    for (let i = 0; i < segments.length; i++) {
+      const s = segments[i];
+      if (s.intensity < 0.04) continue;
+      currSegments.push({
+        x1: s.x1,
+        y1: s.y1,
+        x2: s.x2,
+        y2: s.y2,
+        r: Math.round(s.r),
+        g: Math.round(s.g),
+        b: Math.round(s.b),
+        intensity: Math.min(1.4, s.intensity),
+      });
+    }
+
+    if (this.prevFrameSegments.length > 0 && currSegments.length > 0) {
+      const usedPrev = new Uint8Array(this.prevFrameSegments.length);
+      for (let i = 0; i < currSegments.length; i++) {
+        const curr = currSegments[i];
+        const cdx = curr.x2 - curr.x1;
+        const cdy = curr.y2 - curr.y1;
+        const cLen = Math.hypot(cdx, cdy);
+        if (cLen < 22) continue;
+
+        let bestIdx = -1;
+        let bestScore = Infinity;
+        for (let j = 0; j < this.prevFrameSegments.length; j++) {
+          if (usedPrev[j]) continue;
+          const prev = this.prevFrameSegments[j];
+          const originDist = Math.hypot(curr.x1 - prev.x1, curr.y1 - prev.y1);
+          if (originDist > 2.5) continue;
+          const colorDiff =
+            Math.abs(curr.r - prev.r) +
+            Math.abs(curr.g - prev.g) +
+            Math.abs(curr.b - prev.b);
+          if (colorDiff > 48) continue;
+
+          const pdx = prev.x2 - prev.x1;
+          const pdy = prev.y2 - prev.y1;
+          const pLen = Math.hypot(pdx, pdy);
+          if (pLen < 22) continue;
+
+          const dot = Math.max(-1, Math.min(1, (cdx * pdx + cdy * pdy) / (cLen * pLen)));
+          const angleDelta = Math.acos(dot);
+          if (angleDelta > 0.004 && angleDelta < 0.7 && angleDelta < bestScore) {
+            bestScore = angleDelta;
+            bestIdx = j;
+          }
+        }
+
+        if (bestIdx !== -1) {
+          usedPrev[bestIdx] = 1;
+          const prev = this.prevFrameSegments[bestIdx];
+          this.ribbons.push({
+            x0: curr.x1,
+            y0: curr.y1,
+            x1: prev.x2,
+            y1: prev.y2,
+            x2: curr.x2,
+            y2: curr.y2,
+            r: curr.r,
+            g: curr.g,
+            b: curr.b,
+            intensity: (curr.intensity + prev.intensity) * 0.5,
+            createdAtMs: nowMs,
+          });
         }
       }
+
+      if (this.ribbons.length > MAX_RIBBONS) {
+        this.ribbons.splice(0, this.ribbons.length - MAX_RIBBONS);
+      }
+    }
+    this.prevFrameSegments = currSegments;
+
+    // Sample live beams into the phosphor ring buffer every ~32ms
+    if (currSegments.length > 0 && nowMs - this.lastTrailSampleMs >= TRAIL_SAMPLE_MS) {
+      this.lastTrailSampleMs = nowMs;
+      this.trailFrames.push({ createdAtMs: nowMs, segments: currSegments });
+      if (this.trailFrames.length > MAX_TRAIL_FRAMES) {
+        this.trailFrames.shift();
+      }
+    }
+
+    // Draw swept volumetric silk-ribbon wakes behind beams
+    if (this.ribbons.length > 0) {
+      ctx.save();
+      ctx.translate(vp.offsetX, vp.offsetY);
+      ctx.scale(vp.scale, vp.scale);
+      ctx.globalCompositeOperation = 'lighter';
+
+      for (let i = 0; i < this.ribbons.length; i++) {
+        const rb = this.ribbons[i];
+        const age = nowMs - rb.createdAtMs;
+        if (age < 0 || age >= RIBBON_LIFETIME_MS) continue;
+        const life = 1 - age / RIBBON_LIFETIME_MS;
+        const decay = life * life;
+        const rLen = Math.max(
+          Math.hypot(rb.x1 - rb.x0, rb.y1 - rb.y0),
+          Math.hypot(rb.x2 - rb.x0, rb.y2 - rb.y0)
+        );
+        const alpha0 = Math.min(0.24, 0.16 * decay * rb.intensity);
+        const alpha1 = alpha0 * 0.15;
+        if (alpha0 < 0.006 || rLen < 1) continue;
+
+        const grad = ctx.createRadialGradient(rb.x0, rb.y0, 4, rb.x0, rb.y0, rLen);
+        grad.addColorStop(0, `rgba(${rb.r}, ${rb.g}, ${rb.b}, ${alpha0.toFixed(3)})`);
+        grad.addColorStop(1, `rgba(${rb.r}, ${rb.g}, ${rb.b}, ${alpha1.toFixed(3)})`);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(rb.x0, rb.y0);
+        ctx.lineTo(rb.x1, rb.y1);
+        ctx.lineTo(rb.x2, rb.y2);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      ctx.restore();
     }
 
     // Draw silky phosphor light-trail afterglow behind live beams
@@ -188,9 +330,54 @@ export class BeamRenderer {
 
     if (segments.length === 0) return;
 
-    // 1. Half-resolution offscreen bloom pass
+    // 1. Dual-tier cinematic bloom (quarter-res wide halo + half-res sharp bloom)
     if (bloomStrength > 0.01) {
-      this.ensureBloomBuffer(vp.cssWidth, vp.cssHeight);
+      this.ensureBloomBuffers(vp.cssWidth, vp.cssHeight);
+      const hasFilter = 'filter' in ctx;
+
+      if (this.haloCanvas && this.haloCtx) {
+        const hctx = this.haloCtx;
+        hctx.setTransform(1, 0, 0, 1, 0, 0);
+        hctx.clearRect(0, 0, this.haloW, this.haloH);
+        hctx.save();
+        hctx.translate(vp.offsetX * 0.25, vp.offsetY * 0.25);
+        hctx.scale(vp.scale * 0.25, vp.scale * 0.25);
+        hctx.globalCompositeOperation = 'lighter';
+        hctx.lineCap = 'round';
+        for (let i = 0; i < segments.length; i++) {
+          const s = segments[i];
+          const intensity = Math.min(1.5, Math.max(0.02, s.intensity));
+          const alpha = Math.min(0.45, 0.26 * intensity);
+          hctx.strokeStyle = `rgba(${Math.round(s.r)}, ${Math.round(s.g)}, ${Math.round(s.b)}, ${alpha.toFixed(3)})`;
+          hctx.lineWidth = 14 + intensity * 8;
+          hctx.beginPath();
+          hctx.moveTo(s.x1, s.y1);
+          hctx.lineTo(s.x2, s.y2);
+          hctx.stroke();
+        }
+        hctx.restore();
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = Math.min(0.85, Math.max(0, bloomStrength * 0.58));
+        if (hasFilter) {
+          try {
+            ctx.filter = 'blur(18px)';
+          } catch {
+            // Ignore
+          }
+        }
+        ctx.drawImage(this.haloCanvas, 0, 0, vp.cssWidth, vp.cssHeight);
+        if (hasFilter) {
+          try {
+            ctx.filter = 'none';
+          } catch {
+            // Ignore
+          }
+        }
+        ctx.restore();
+      }
+
       if (this.bloomCanvas && this.bloomCtx) {
         const bctx = this.bloomCtx;
         bctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -207,7 +394,7 @@ export class BeamRenderer {
           const intensity = Math.min(1.5, Math.max(0.02, s.intensity));
           const alpha = Math.min(0.65, 0.34 * intensity);
           bctx.strokeStyle = `rgba(${Math.round(s.r)}, ${Math.round(s.g)}, ${Math.round(s.b)}, ${alpha.toFixed(3)})`;
-          bctx.lineWidth = (s.insideGlass ? 7.5 : 9.5) + intensity * 5.5;
+          bctx.lineWidth = (s.insideGlass ? 7.0 : 8.8) + intensity * 5.0;
           bctx.beginPath();
           bctx.moveTo(s.x1, s.y1);
           bctx.lineTo(s.x2, s.y2);
@@ -215,14 +402,13 @@ export class BeamRenderer {
         }
         bctx.restore();
 
-        // Composite blurred bloom additively onto main canvas
+        // Composite sharp blurred bloom additively onto main canvas
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha = Math.min(1.4, Math.max(0, bloomStrength));
-        const hasFilter = 'filter' in ctx;
+        ctx.globalAlpha = Math.min(1.25, Math.max(0, bloomStrength * 0.92));
         if (hasFilter) {
           try {
-            ctx.filter = 'blur(9px)';
+            ctx.filter = 'blur(7px)';
           } catch {
             // Graceful fallback if filter unsupported
           }
@@ -360,6 +546,92 @@ export class BeamRenderer {
     ctx.translate(vp.offsetX, vp.offsetY);
     ctx.scale(vp.scale, vp.scale);
 
+    // Draw live harmonic chord filaments linking 2-3 simultaneously resonating crystals
+    const chordCrystals: ActiveRipple[] = [];
+    const seenChordIds = new Set<string>();
+    for (let i = ripples.length - 1; i >= 0 && chordCrystals.length < 3; i--) {
+      const rp = ripples[i];
+      const elapsed = nowMs - rp.createdAtMs;
+      if (elapsed < 0 || elapsed >= CHORD_FILAMENT_MS) continue;
+      if (seenChordIds.has(rp.event.crystalId)) continue;
+      seenChordIds.add(rp.event.crystalId);
+      chordCrystals.push(rp);
+    }
+
+    if (chordCrystals.length >= 2) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < chordCrystals.length; i++) {
+        for (let j = i + 1; j < chordCrystals.length; j++) {
+          const a = chordCrystals[i];
+          const b = chordCrystals[j];
+          const fadeA = 1 - (nowMs - a.createdAtMs) / CHORD_FILAMENT_MS;
+          const fadeB = 1 - (nowMs - b.createdAtMs) / CHORD_FILAMENT_MS;
+          const pairFade = Math.max(0, Math.min(fadeA, fadeB));
+          const fade = pairFade * pairFade;
+          if (fade < 0.03) continue;
+
+          const ax = a.event.x;
+          const ay = a.event.y;
+          const bx = b.event.x;
+          const by = b.event.y;
+          const dist = Math.hypot(bx - ax, by - ay);
+          if (dist < 24) continue;
+
+          // Curve gently toward bench center (600, 380) for balanced arc aesthetic
+          const mx = (ax + bx) * 0.5;
+          const my = (ay + by) * 0.5;
+          const nx = -(by - ay) / dist;
+          const ny = (bx - ax) / dist;
+          const toCenterDot = (600 - mx) * nx + (380 - my) * ny;
+          const dir = toCenterDot >= 0 ? 1 : -1;
+          const arcLift = Math.min(54, dist * 0.18) * dir;
+          const cx = mx + nx * arcLift;
+          const cy = my + ny * arcLift;
+
+          const ar = Math.round(a.event.r);
+          const ag = Math.round(a.event.g);
+          const ab = Math.round(a.event.b);
+          const br = Math.round(b.event.r);
+          const bg = Math.round(b.event.g);
+          const bb = Math.round(b.event.b);
+
+          const grad = ctx.createLinearGradient(ax, ay, bx, by);
+          grad.addColorStop(0, `rgba(${ar}, ${ag}, ${ab}, ${(0.42 * fade).toFixed(3)})`);
+          grad.addColorStop(0.5, `rgba(255, 245, 225, ${(0.52 * fade).toFixed(3)})`);
+          grad.addColorStop(1, `rgba(${br}, ${bg}, ${bb}, ${(0.42 * fade).toFixed(3)})`);
+
+          // Soft halo filament
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = 4.2;
+          ctx.beginPath();
+          ctx.moveTo(ax, ay);
+          ctx.quadraticCurveTo(cx, cy, bx, by);
+          ctx.stroke();
+
+          // Crisp core filament
+          ctx.lineWidth = 1.25;
+          ctx.stroke();
+
+          // Shimmering Bezier midpoint jewel spark
+          const midX = 0.25 * ax + 0.5 * cx + 0.25 * bx;
+          const midY = 0.25 * ay + 0.5 * cy + 0.25 * by;
+          const mr = Math.round((ar + br) * 0.5);
+          const mg = Math.round((ag + bg) * 0.5);
+          const mb = Math.round((ab + bb) * 0.5);
+          ctx.fillStyle = `rgba(${mr}, ${mg}, ${mb}, ${(0.55 * fade).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(midX, midY, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = `rgba(255, 255, 255, ${(0.85 * fade).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(midX, midY, 1.7, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+
     // Draw drifting stardust micro-sparks with exponential velocity damping
     if (this.sparks.length > 0) {
       ctx.save();
@@ -453,6 +725,8 @@ export class BeamRenderer {
   dispose(): void {
     this.bloomCanvas = null;
     this.bloomCtx = null;
+    this.haloCanvas = null;
+    this.haloCtx = null;
     this.clearTrails();
   }
 }

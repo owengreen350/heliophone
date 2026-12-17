@@ -29,6 +29,7 @@ interface QueuedRay {
   g: number;
   b: number;
   intensity: number;
+  coherence: number;
   depth: number;
   insideGlass: boolean;
 }
@@ -36,6 +37,7 @@ interface QueuedRay {
 interface CrystalAcc {
   crystalId: string;
   energy: number;
+  resonantEnergy: number;
   weightedWavelengthSum: number;
   hitCount: number;
   strongestIntensity: number;
@@ -139,6 +141,7 @@ export function traceScene(
     const bands = sampleSpectrum(el.spectrum, el.wavelength, spectralBands);
     const spatialScale = 1 / Math.pow(rayCount, 0.35);
     const bandBoost = Math.sqrt(bands.length);
+    const coherence = clamp(el.coherence ?? 1, 0, 1);
 
     for (let rIdx = 0; rIdx < rayCount; rIdx++) {
       const frac = rayCount === 1 ? 0 : rIdx / (rayCount - 1) - 0.5;
@@ -162,6 +165,7 @@ export function traceScene(
           g: rgb.g,
           b: rgb.b,
           intensity,
+          coherence,
           depth: 0,
           insideGlass: false,
         });
@@ -231,6 +235,7 @@ export function traceScene(
             g: ray.g,
             b: ray.b,
             intensity: nextIntensity,
+            coherence: ray.coherence,
             depth: ray.depth + 1,
             insideGlass: false,
           });
@@ -254,6 +259,7 @@ export function traceScene(
             g: ray.g,
             b: ray.b,
             intensity: transIntensity,
+            coherence: ray.coherence,
             depth: ray.depth + 1,
             insideGlass: ray.insideGlass,
           });
@@ -270,6 +276,7 @@ export function traceScene(
             g: ray.g,
             b: ray.b,
             intensity: reflIntensity,
+            coherence: ray.coherence,
             depth: ray.depth + 1,
             insideGlass: ray.insideGlass,
           });
@@ -305,6 +312,7 @@ export function traceScene(
               g: ray.g,
               b: ray.b,
               intensity: tirIntensity,
+              coherence: ray.coherence,
               depth: ray.depth + 1,
               insideGlass: !entering,
             });
@@ -332,6 +340,7 @@ export function traceScene(
               g: ray.g,
               b: ray.b,
               intensity: transIntensity,
+              coherence: ray.coherence,
               depth: ray.depth + 1,
               insideGlass: entering,
             });
@@ -350,6 +359,7 @@ export function traceScene(
               g: ray.g,
               b: ray.b,
               intensity: reflIntensity,
+              coherence: ray.coherence,
               depth: ray.depth + 1,
               insideGlass: !entering,
             });
@@ -364,6 +374,7 @@ export function traceScene(
           acc = {
             crystalId: el.id,
             energy: 0,
+            resonantEnergy: 0,
             weightedWavelengthSum: 0,
             hitCount: 0,
             strongestIntensity: -1,
@@ -373,6 +384,7 @@ export function traceScene(
           crystalAccs.set(el.id, acc);
         }
         acc.energy += ray.intensity;
+        acc.resonantEnergy += ray.intensity * ray.coherence;
         acc.weightedWavelengthSum += ray.wavelength * ray.intensity;
         acc.hitCount += 1;
         if (ray.intensity > acc.strongestIntensity) {
@@ -394,6 +406,7 @@ export function traceScene(
               g: ray.g,
               b: ray.b,
               intensity: transIntensity,
+              coherence: ray.coherence,
               depth: ray.depth + 1,
               insideGlass: ray.insideGlass,
             });
@@ -413,6 +426,7 @@ export function traceScene(
     crystals[id] = {
       crystalId: id,
       energy: acc.energy,
+      resonantEnergy: acc.resonantEnergy,
       dominantWavelength:
         acc.energy > 0 ? acc.weightedWavelengthSum / acc.energy : 550,
       hitCount: acc.hitCount,

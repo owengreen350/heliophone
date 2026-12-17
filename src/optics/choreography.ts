@@ -17,11 +17,6 @@ function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
 
-function smoothstep(t: number): number {
-  const x = clamp(t, 0, 1);
-  return x * x * (3 - 2 * x);
-}
-
 function positiveMod(value: number, modulus: number): number {
   const m = value % modulus;
   return m < 0 ? m + modulus : m;
@@ -67,52 +62,58 @@ export function computeMirrorAngleForTarget(
   return Math.atan2(-nx, ny);
 }
 
-interface NoteWindow {
+interface ResolvedNote {
   note: ScoreNote;
   target: OpticalElement;
-  endBeat: number;
 }
 
-function findGapNeighbors(
-  windows: NoteWindow[],
+interface BracketResult {
+  prev: ResolvedNote;
+  next: ResolvedNote;
+  prevIndex: number;
+  dtPrev: number;
+  span: number;
+}
+
+function findBracketingNotes(
+  resolved: ResolvedNote[],
   currentBeat: number,
   loopBeats: number,
-): { prev: NoteWindow; next: NoteWindow; glideFraction: number } | null {
-  if (windows.length === 0) return null;
+): BracketResult {
+  const count = resolved.length;
+  let prevIndex = -1;
 
-  let prev: NoteWindow = windows[0];
-  let bestSincePrev = Infinity;
-
-  let next: NoteWindow = windows[0];
-  let bestUntilNext = Infinity;
-
-  for (const win of windows) {
-    const endWrapped = positiveMod(win.endBeat, loopBeats);
-    const sincePrev = positiveMod(currentBeat - endWrapped, loopBeats);
-    if (sincePrev < bestSincePrev) {
-      bestSincePrev = sincePrev;
-      prev = win;
-    }
-
-    const startWrapped = positiveMod(win.note.beat, loopBeats);
-    let untilNext = positiveMod(startWrapped - currentBeat, loopBeats);
-    if (untilNext === 0) {
-      untilNext = loopBeats;
-    }
-    if (untilNext < bestUntilNext) {
-      bestUntilNext = untilNext;
-      next = win;
+  for (let i = 0; i < count; i++) {
+    if (resolved[i].note.beat <= currentBeat) {
+      prevIndex = i;
+    } else {
+      break;
     }
   }
 
-  const totalGap = bestSincePrev + bestUntilNext;
-  const glideFraction = totalGap > 1e-6 ? clamp(bestSincePrev / totalGap, 0, 1) : 1;
-  return { prev, next, glideFraction };
+  if (prevIndex === -1) {
+    // Before the first note in the loop: bracket from the last note wrapped backward.
+    prevIndex = count - 1;
+    const prev = resolved[prevIndex];
+    const next = resolved[0];
+    const prevBeat = prev.note.beat - loopBeats;
+    const dtPrev = Math.max(0, currentBeat - prevBeat);
+    const span = Math.max(0.05, next.note.beat - prevBeat);
+    return { prev, next, prevIndex, dtPrev, span };
+  }
+
+  const prev = resolved[prevIndex];
+  const next = prevIndex + 1 < count ? resolved[prevIndex + 1] : resolved[0];
+  const nextBeat = prevIndex + 1 < count ? next.note.beat : next.note.beat + loopBeats;
+  const dtPrev = Math.max(0, currentBeat - prev.note.beat);
+  const span = Math.max(0.05, nextBeat - prev.note.beat);
+
+  return { prev, next, prevIndex, dtPrev, span };
 }
 
 /**
- * Evaluate an OpticalScore at simulation time `timeSec` and return updated
- * emitter and relay-mirror states without mutating input elements.
+ * Evaluate an OpticalScore at simulation time `timeSec` and return continuously
+ * sweeping emitter and relay-mirror states without mutating input elements.
  */
 export function applyOpticalScore(
   elements: OpticalElement[],
@@ -137,7 +138,6 @@ export function applyOpticalScore(
     elementsById.set(el.id, el);
   }
 
-  const minGapBeats = (0.068 * score.bpm) / 60;
   const patchedElements = new Map<string, OpticalElement>();
   const activeSet = new Set<string>();
 
@@ -149,24 +149,30 @@ export function applyOpticalScore(
     const relayMirror: MirrorElement | null =
       relayCandidate && relayCandidate.kind === 'mirror' ? relayCandidate : null;
 
-    const windows: NoteWindow[] = [];
-    let activeWin: NoteWindow | null = null;
-
+    const resolved: ResolvedNote[] = [];
     for (const note of track.notes) {
       const target = elementsById.get(note.crystalId);
-      if (!target) continue;
-
-      const gap = Math.min(Math.max(track.gapBeats ?? 0.1, minGapBeats), note.duration * 0.42);
-      const endBeat = note.beat + Math.max(0.05, note.duration - gap);
-      const win: NoteWindow = { note, target, endBeat };
-      windows.push(win);
-
-      if (currentBeat >= note.beat && currentBeat < endBeat) {
-        if (!activeWin || note.beat >= activeWin.note.beat) {
-          activeWin = win;
-        }
+      if (target) {
+        resolved.push({ note, target });
       }
     }
+    resolved.sort((a, b) => a.note.beat - b.note.beat);
+
+    if (resolved.length === 0) {
+      patchedElements.set(emitterEl.id, {
+        ...emitterEl,
+        angularSpeed: 0,
+        intensity: 0,
+        coherence: 0,
+      });
+      continue;
+    }
+
+    const { prev, next, prevIndex, dtPrev, span } = findBracketingNotes(
+      resolved,
+      currentBeat,
+      loopBeats,
+    );
 
     const aimForTarget = (target: OpticalElement): number => {
       if (relayMirror) {
@@ -175,87 +181,73 @@ export function applyOpticalScore(
       return Math.atan2(target.y - emitterEl.y, target.x - emitterEl.x);
     };
 
-    if (activeWin) {
-      const { note, target, endBeat } = activeWin;
-      const span = Math.max(1e-6, endBeat - note.beat);
-      const u = clamp((currentBeat - note.beat) / span, 0, 1);
+    const prevAngle = aimForTarget(prev.target);
+    const nextAngle = aimForTarget(next.target);
+    const delta = relayMirror
+      ? relayMirror.doubleSided
+        ? shortestDeltaModPi(prevAngle, nextAngle)
+        : shortestDelta2Pi(prevAngle, nextAngle)
+      : shortestDelta2Pi(prevAngle, nextAngle);
 
-      // Soft rapid bloom attack (0.65 -> 1.0) followed by gentle breathing sustain taper (1.0 -> 0.68).
-      const envelope =
-        u < 0.06 ? 0.65 + 0.35 * (u / 0.06) : 1.0 - 0.32 * ((u - 0.06) / 0.94);
-      const intensity = emitterEl.intensity * (note.velocity ?? 1) * envelope;
+    // Coherent beat focus guarantees >= 45 ms of incoherent glide between consecutive notes
+    // while keeping the optical beam alive and luminous across the entire sweep.
+    const focusBeats = Math.min(
+      prev.note.duration * 0.42,
+      Math.max((0.085 * score.bpm) / 60, 0.13),
+      span * 0.55,
+    );
+    const isFocused = dtPrev < focusBeats;
+    const coherence = isFocused ? 1.0 : 0.0;
 
-      if (relayMirror) {
-        const mirrorAngle = computeMirrorAngleForTarget(emitterEl, relayMirror, target);
-        const emitterAngle = Math.atan2(relayMirror.y - emitterEl.y, relayMirror.x - emitterEl.x);
-
-        patchedElements.set(relayMirror.id, {
-          ...relayMirror,
-          angle: mirrorAngle,
-          angularSpeed: 0,
-        });
-        patchedElements.set(emitterEl.id, {
-          ...emitterEl,
-          angle: emitterAngle,
-          angularSpeed: 0,
-          intensity,
-          ...(note.wavelength !== undefined ? { wavelength: note.wavelength } : {}),
-        });
-      } else {
-        const emitterAngle = Math.atan2(target.y - emitterEl.y, target.x - emitterEl.x);
-        patchedElements.set(emitterEl.id, {
-          ...emitterEl,
-          angle: emitterAngle,
-          angularSpeed: 0,
-          intensity,
-          ...(note.wavelength !== undefined ? { wavelength: note.wavelength } : {}),
-        });
-      }
-
-      activeSet.add(target.id);
+    // Dwell dead-center on prev.target throughout coherent beat focus, then glide smoothly
+    // along a C1 trajectory across [focusBeats, span] so adjacent crystals never trigger falsely.
+    const uGlide = clamp((dtPrev - focusBeats) / Math.max(1e-4, span - focusBeats), 0, 1);
+    let sweptAngle: number;
+    if (Math.abs(delta) >= 0.012) {
+      const s = 0.5 - 0.5 * Math.cos(Math.PI * Math.pow(uGlide, 1.35));
+      sweptAngle = prevAngle + delta * s;
     } else {
-      const neighbors = findGapNeighbors(windows, currentBeat, loopBeats);
+      const bowAmp = relayMirror ? 0.042 : 0.085;
+      const sign = prevIndex % 2 === 0 ? 1 : -1;
+      sweptAngle = prevAngle + Math.sin(Math.PI * uGlide) * bowAmp * sign;
+    }
 
-      if (relayMirror) {
-        let mirrorAngle = relayMirror.angle;
-        if (neighbors) {
-          const prevAngle = aimForTarget(neighbors.prev.target);
-          const nextAngle = aimForTarget(neighbors.next.target);
-          const s = smoothstep(neighbors.glideFraction);
-          const delta = relayMirror.doubleSided
-            ? shortestDeltaModPi(prevAngle, nextAngle)
-            : shortestDelta2Pi(prevAngle, nextAngle);
-          mirrorAngle = prevAngle + s * delta;
-        }
+    let intensity: number;
+    if (isFocused) {
+      const phase = Math.min(1, (dtPrev / Math.max(1e-6, focusBeats)) * 0.8 + 0.2);
+      intensity =
+        emitterEl.intensity *
+        (prev.note.velocity ?? 1) *
+        (0.95 + 0.35 * Math.sin(Math.PI * phase));
+      activeSet.add(prev.target.id);
+    } else {
+      intensity = emitterEl.intensity * (dtPrev < prev.note.duration + 1.5 ? 0.44 : 0.22);
+    }
 
-        const emitterAngle = Math.atan2(relayMirror.y - emitterEl.y, relayMirror.x - emitterEl.x);
-        patchedElements.set(relayMirror.id, {
-          ...relayMirror,
-          angle: mirrorAngle,
-          angularSpeed: 0,
-        });
-        patchedElements.set(emitterEl.id, {
-          ...emitterEl,
-          angle: emitterAngle,
-          angularSpeed: 0,
-          intensity: 0,
-        });
-      } else {
-        let emitterAngle = emitterEl.angle;
-        if (neighbors) {
-          const prevAngle = aimForTarget(neighbors.prev.target);
-          const nextAngle = aimForTarget(neighbors.next.target);
-          const s = smoothstep(neighbors.glideFraction);
-          emitterAngle = prevAngle + s * shortestDelta2Pi(prevAngle, nextAngle);
-        }
-
-        patchedElements.set(emitterEl.id, {
-          ...emitterEl,
-          angle: emitterAngle,
-          angularSpeed: 0,
-          intensity: 0,
-        });
-      }
+    if (relayMirror) {
+      const emitterAngle = Math.atan2(relayMirror.y - emitterEl.y, relayMirror.x - emitterEl.x);
+      patchedElements.set(relayMirror.id, {
+        ...relayMirror,
+        angle: sweptAngle,
+        angularSpeed: 0,
+      });
+      patchedElements.set(emitterEl.id, {
+        ...emitterEl,
+        angle: emitterAngle,
+        angularSpeed: 0,
+        intensity,
+        coherence,
+        ...(prev.note.wavelength !== undefined ? { wavelength: prev.note.wavelength } : {}),
+      });
+    } else {
+      patchedElements.set(emitterEl.id, {
+        ...emitterEl,
+        angle: sweptAngle,
+        angularSpeed: 0,
+        intensity,
+        coherence,
+        ...(prev.note.wavelength !== undefined ? { wavelength: prev.note.wavelength } : {}),
+      });
     }
   }
 

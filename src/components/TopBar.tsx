@@ -132,8 +132,8 @@ export function TopBar({
               <Music size={13} style={{ color: 'var(--brass)' }} />
             ) : (
               activeSandboxIdx >= 0 &&
-              activeSandboxIdx < 3 && (
-                <span className="preset-index-badge">{activeSandboxIdx + 7}</span>
+              activeSandboxIdx < 2 && (
+                <span className="preset-index-badge">{activeSandboxIdx + 8}</span>
               )
             )}
             <span>{scene.score?.title ?? scene.name}</span>
@@ -205,8 +205,8 @@ export function TopBar({
                   >
                     <div className="preset-option-head">
                       <span className="preset-option-title">{preset.name}</span>
-                      {idx < 3 && (
-                        <span className="preset-index-badge">{idx + 7}</span>
+                      {idx < 2 && (
+                        <span className="preset-index-badge">{idx + 8}</span>
                       )}
                     </div>
                     <span className="preset-option-desc">{preset.description}</span>

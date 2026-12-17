@@ -15,6 +15,13 @@ export interface SongBarProps {
 
 const TEMPO_OPTIONS = [0.75, 1, 1.25] as const;
 
+function formatDuration(totalSeconds: number): string {
+  const clamped = Math.max(0, Math.floor(totalSeconds));
+  const mins = Math.floor(clamped / 60);
+  const secs = clamped % 60;
+  return `${mins}:${secs.toString().padStart(2, '0')}`;
+}
+
 export function SongBar({
   score,
   songProgress,
@@ -32,6 +39,9 @@ export function SongBar({
   const currentBeat = songProgress?.currentBeat ?? 0;
   const loopBeats = songProgress?.loopBeats ?? score.loopBeats;
   const effectiveBpm = songProgress?.effectiveBpm ?? Math.round(score.bpm * tempoMultiplier);
+  const safeBpm = Math.max(1, effectiveBpm);
+  const totalSec = Math.round((loopBeats / safeBpm) * 60);
+  const elapsedSec = Math.min(totalSec, Math.floor((currentBeat / safeBpm) * 60));
 
   const computeSeekProgress = (clientX: number): number => {
     const el = trackRef.current;
@@ -131,7 +141,7 @@ export function SongBar({
           </div>
 
           <span className="song-beat-readout">
-            {currentBeat.toFixed(1)}/{loopBeats} · {effectiveBpm} bpm
+            {formatDuration(elapsedSec)} / {formatDuration(totalSec)} · {effectiveBpm} bpm
           </span>
         </div>
 

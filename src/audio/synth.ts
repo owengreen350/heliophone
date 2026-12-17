@@ -205,7 +205,9 @@ export class HeliophoneAudio {
 
     for (const crystal of crystalElements) {
       const illum = crystals[crystal.id];
-      const rawEnergy = illum ? clamp(illum.energy, 0, 2) : 0;
+      const rawEnergy = illum
+        ? clamp(illum.resonantEnergy ?? illum.energy, 0, 2)
+        : 0;
 
       let tracker = this.trackers.get(crystal.id);
       if (!tracker) {
@@ -339,8 +341,8 @@ export class HeliophoneAudio {
       return;
     }
     const now = this.ctx.currentTime;
-    const dry = 1 - this.reverbMix * 0.4;
-    const wet = this.reverbMix * 0.85;
+    const dry = 1 - this.reverbMix * 0.34;
+    const wet = this.reverbMix * 0.92;
     this.dryGain.gain.setTargetAtTime(dry, now, 0.02);
     this.wetGain.gain.setTargetAtTime(wet, now, 0.02);
   }
@@ -429,7 +431,7 @@ export class HeliophoneAudio {
     }
 
     const panner = ctx.createStereoPanner();
-    panner.pan.value = clamp((crystal.x / BENCH_WIDTH) * 1.4 - 0.7, -0.85, 0.85);
+    panner.pan.value = clamp((crystal.x / BENCH_WIDTH) * 1.2 - 0.6, -0.75, 0.75);
     panner.connect(this.dryGain);
     panner.connect(this.reverbBus);
 
@@ -448,7 +450,7 @@ export class HeliophoneAudio {
     let durationSec = 1.9;
 
     if (timbre === 'glass') {
-      durationSec = 2.1;
+      durationSec = 2.35;
       voiceGain.gain.setValueAtTime(0.0001, now);
       voiceGain.gain.linearRampToValueAtTime(amp, now + 0.008);
       voiceGain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
@@ -463,8 +465,8 @@ export class HeliophoneAudio {
 
       // 2.756x bell inharmonic partial
       const partialGain = ctx.createGain();
-      partialGain.gain.setValueAtTime(0.24 * highTame, now);
-      partialGain.gain.exponentialRampToValueAtTime(0.001, now + 1.05);
+      partialGain.gain.setValueAtTime(0.21 * highTame, now);
+      partialGain.gain.exponentialRampToValueAtTime(0.001, now + 1.1);
       partialGain.connect(voiceGain);
 
       const partial = ctx.createOscillator();
@@ -472,12 +474,12 @@ export class HeliophoneAudio {
       partial.frequency.setValueAtTime(frequencyHz * 2.756, now);
       partial.connect(partialGain);
       partial.start(now);
-      partial.stop(now + 1.1);
+      partial.stop(now + 1.15);
       oscillators.push(partial);
 
       // Crisp chime transient
       const transientGain = ctx.createGain();
-      transientGain.gain.setValueAtTime(0.14 * highTame, now);
+      transientGain.gain.setValueAtTime(0.13 * highTame, now);
       transientGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.055);
       transientGain.connect(voiceGain);
 
@@ -489,7 +491,7 @@ export class HeliophoneAudio {
       transient.stop(now + 0.065);
       oscillators.push(transient);
     } else if (timbre === 'bowl') {
-      durationSec = 3.4;
+      durationSec = 3.8;
       voiceGain.gain.setValueAtTime(0.0001, now);
       voiceGain.gain.linearRampToValueAtTime(amp * 0.9, now + 0.05);
       voiceGain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
@@ -613,9 +615,9 @@ export class HeliophoneAudio {
       }
     } else {
       // celesta: pure sparkling bell + octave shimmer
-      durationSec = 1.65;
+      durationSec = 1.95;
       voiceGain.gain.setValueAtTime(0.0001, now);
-      voiceGain.gain.linearRampToValueAtTime(amp * 0.95, now + 0.005);
+      voiceGain.gain.linearRampToValueAtTime(amp * 0.95, now + 0.006);
       voiceGain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
 
       const core = ctx.createOscillator();

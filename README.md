@@ -8,6 +8,8 @@
 
 ![Heliophone Merry Christmas Mr. Lawrence](docs/lawrence-preview.png)
 
+![Heliophone Call of Silence](docs/silence-preview.png)
+
 ## How It Works
 
 ### Optical Physics Engine
@@ -31,13 +33,14 @@ Each crystal can be voiced with four Web Audio timbres:
 - `celesta` — sparkling upper-register chime
 
 ## Optical Songbook
-Heliophone features 6 choreographed public-domain compositions—each sculpted as a bespoke optical installation with precision **gimbal steering-mirror relays**, fixed-pitch resonant crystals (`fixedMidi`), smooth galvanometer glide, outer Cauchy dispersion prisms, phosphor light trails, and an atmospheric canvas world:
+Heliophone features 7 choreographed public-domain compositions—each sculpted as a bespoke optical installation with **continuous fluid gimbal steering-mirror sweeps**, coherent beat focusing (`coherence` / `resonantEnergy`), fixed-pitch resonant crystals (`fixedMidi`), panoramic outer Cauchy dispersion prisms, volumetric silk-ribbon light wakes, and an atmospheric canvas world:
 - **Canon in D (卡农)** — Johann Pachelbel (`84 BPM`, *Cathedral* world: stained-glass arch, vertical organ column, diagonal choir)
 - **Jasmine Flower (茉莉花)** — Traditional Chinese (`88 BPM`, *Lotus* world: moonlit pond lotus curve, horizontal guzheng zither)
 - **Für Elise (致爱丽丝)** — Ludwig van Beethoven (`118 BPM`, *Clockwork* world: symmetric butterfly wing, diagonal music-box comb)
 - **Moonlight Sonata (月光奏鸣曲)** — Ludwig van Beethoven (`56 BPM`, *Moonlight* world: lake horizon bass, celestial wave, three high stars)
 - **Gymnopédie No. 1 (裸体歌舞)** — Erik Satie (`76 BPM`, *Salon* world: three Calder-inspired suspended chandelier tiers)
-- **Merry Christmas, Mr. Lawrence** — Ryuichi Sakamoto (`100 BPM`, 28-bar concert arrangement, *Winter* world: six-pointed snowflake & Aurora frost crown)
+- **Merry Christmas, Mr. Lawrence** — Ryuichi Sakamoto (`96 BPM`, complete 52-bar / ~2m10s 6-movement concert work, *Winter* world: six-pointed snowflake & Aurora frost crown)
+- **Call of Silence** — Hiroyuki Sawano (`74 BPM`, 32-bar / ~1m44s arrangement, *Ember* world: dual rising crimson-and-white wings over a molten twilight horizon)
 
 ## Sandbox Presets
 - **Cathedral Prism** — A central prism splits a broad white beam across rotating mirrors into a choir of resonant crystals.
